@@ -1,0 +1,59 @@
+@if (page.data()) {
+  <section class="card" id="part-top">
+    <div>
+      <h1>
+        {{ monthName(page.month()) }}
+        {{ store.now().closing_over ? 'is ready to close' : page.begun() ? 'so far' : '' }}
+      </h1>
+      <p class="quiet">
+        {{
+          store.now().closing_over
+            ? 'Enter what is missing, then close the month.'
+            : page.begun()
+              ? 'Do what you can now, in any order. Update the other tabs whenever you like.'
+              : 'This month begins tomorrow. Everything here is ready for it.'
+        }}
+      </p>
+    </div>
+    <div class="steps">
+      @for (s of steps; track s.number) {
+        <button
+          type="button"
+          class="chip"
+          [attr.aria-current]="page.step() === s.number ? 'step' : null"
+          [attr.aria-pressed]="page.step() === s.number"
+          (click)="page.go(s.number)"
+        >
+          <span class="step-mark">{{ s.number }}</span>
+          {{ s.name }}
+        </button>
+      }
+    </div>
+
+    @if (page.error()) {
+      <p class="error" role="alert">× {{ page.error() }}</p>
+    }
+    <!-- The last step shows it beside its button. After a close, the first step is open. -->
+    @if (page.message() && page.step() !== 5) {
+      <p class="good" role="status">✓ {{ page.message() }}</p>
+    }
+
+    @switch (page.step()) {
+      @case (1) {
+        <app-close-paycheck />
+      }
+      @case (2) {
+        <app-close-cards />
+      }
+      @case (3) {
+        <app-close-trades />
+      }
+      @case (4) {
+        <app-close-banks />
+      }
+      @case (5) {
+        <app-close-review />
+      }
+    }
+  </section>
+}

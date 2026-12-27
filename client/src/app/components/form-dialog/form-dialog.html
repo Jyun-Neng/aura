@@ -1,0 +1,101 @@
+<dialog
+  #dialog
+  class="dialog"
+  (cancel)="$event.preventDefault(); close()"
+  aria-labelledby="form-title"
+>
+  @if (forms.dialog(); as form) {
+    <form class="stack" (ngSubmit)="save()" novalidate>
+      <h2 id="form-title">{{ form.title }}</h2>
+      @if (form.hint) {
+        <p class="quiet">{{ form.hint }}</p>
+      }
+      <div class="fields">
+        @for (field of form.fields; track field.key) {
+          @if (shown(field)) {
+            <label class="labeled">
+              <span>{{ labelOf(field) }}</span>
+              @switch (field.type) {
+                @case ('select') {
+                  <select
+                    class="field"
+                    [name]="field.key"
+                    [ngModel]="value()[field.key]"
+                    (ngModelChange)="set(field.key, $event)"
+                  >
+                    @for (option of field.options; track option.value) {
+                      <option [ngValue]="option.value">{{ option.label }}</option>
+                    }
+                  </select>
+                }
+                @case ('number') {
+                  <input
+                    class="field"
+                    type="number"
+                    step="any"
+                    [name]="field.key"
+                    [ngModel]="value()[field.key]"
+                    (ngModelChange)="set(field.key, $event)"
+                  />
+                }
+                @default {
+                  <input
+                    class="field"
+                    [type]="field.type"
+                    [attr.data-key]="field.key"
+                    [name]="field.key"
+                    [placeholder]="field.placeholder ?? ''"
+                    [attr.list]="
+                      field.type === 'text' && field.options ? 'options-' + field.key : null
+                    "
+                    [ngModel]="value()[field.key]"
+                    (ngModelChange)="set(field.key, $event)"
+                  />
+                }
+              }
+            </label>
+            @if (field.type === 'text' && field.options) {
+              <datalist [id]="'options-' + field.key">
+                @for (option of field.options; track option.value) {
+                  <option [value]="option.value">{{ option.label }}</option>
+                }
+              </datalist>
+            }
+          }
+        }
+      </div>
+      @if (error()) {
+        <p class="error" role="alert">× {{ error() }}</p>
+      }
+      @if (saved()) {
+        <p class="good" role="status">✓ {{ saved() }}. Add the next one.</p>
+      }
+      @if (warning(); as text) {
+        <p class="check offer" role="status">! {{ text }}</p>
+      }
+      @if (confirming() && form.remove) {
+        <p>{{ form.remove.confirm }}</p>
+        <div class="row wrap">
+          <button type="button" class="go danger" [disabled]="busy()" (click)="remove()">
+            {{ form.remove.label }}
+          </button>
+          <button type="button" class="chip" (click)="confirming.set(false)">Keep it</button>
+        </div>
+      } @else {
+        <div class="row wrap">
+          <button type="submit" [class]="warning() ? 'chip' : 'go'" [disabled]="busy()">
+            {{ form.action ?? (warning() ? 'Save anyway' : 'Save') }}
+          </button>
+          <button type="button" class="chip" (click)="close()">
+            {{ form.keep ? 'Done' : 'Cancel' }}
+          </button>
+          @if (form.remove) {
+            <button type="button" class="chip push error" (click)="confirming.set(true)">
+              {{ form.remove.label }}
+            </button>
+          }
+        </div>
+      }
+    </form>
+  }
+</dialog>

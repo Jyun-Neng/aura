@@ -1,0 +1,120 @@
+<div class="stack">
+  <div>
+    <h2>Go through your banks</h2>
+    <p class="measure">
+      Add the money in and out of each account. Leave out your salary, card bills and investments:
+      they have their own steps. Moves between your own accounts aren't entered.
+    </p>
+  </div>
+  @for (row of page.data()!.no_bank; track row.id) {
+    <div class="ask ruled">
+      <div class="grow">
+        <button type="button" class="link name" (click)="forms.editItem(row)">
+          <b>{{ row.description }}</b>
+        </button>
+        <p class="quiet">
+          {{ row.date.slice(5) }}, {{ row.type === 'inflow' ? '+' : '−'
+          }}{{ store.exact(row.amount, row.currency) }}
+        </p>
+      </div>
+      <select
+        class="field"
+        [attr.aria-label]="'Bank of ' + row.description"
+        [disabled]="page.busy()"
+        (change)="setBank(row, $any($event.target).value)"
+      >
+        <option value="">Which bank?</option>
+        @for (a of banksFor(row); track a.id) {
+          <option [value]="a.id">{{ a.name }}</option>
+        }
+      </select>
+    </div>
+  }
+  @if (banks().length) {
+    <div class="bank ruled">
+      @for (line of cashLines(); track $index) {
+        <div class="row wrap end">
+          <label class="labeled narrow">
+            <span>
+              Cash withdrawn
+              @if (page.data()!.review.last_balances_on; as day) {
+                <span class="quiet">since {{ day }}</span>
+              }
+            </span>
+            <input
+              class="field"
+              [class.masked]="store.hidden()"
+              type="number"
+              step="any"
+              [attr.aria-label]="'Cash withdrawn from ' + line.bank.name + ' ' + line.bank.currency"
+              [name]="'cash-' + $index"
+              [ngModel]="line.bank.cash?.amount ?? null"
+              (change)="saveCash(line.bank, $any($event.target))"
+            />
+          </label>
+          <label class="labeled narrow">
+            <span>From</span>
+            <select
+              class="field"
+              [name]="'cash-bank-' + $index"
+              [ngModel]="line.bank.id"
+              (ngModelChange)="takeFrom(line.bank, $event)"
+            >
+              @for (a of line.choices; track a.id) {
+                <option [value]="a.id">{{ a.name }} {{ a.currency }}</option>
+              }
+            </select>
+          </label>
+          @if (line.bank.cash; as cash) {
+            <button type="button" class="link" (click)="forms.editFlow(cash)">
+              Counts as {{ cash.category }}
+            </button>
+          }
+        </div>
+      }
+      @if (canAddCash()) {
+        <div>
+          <button type="button" class="link" (click)="another.set(true)">
+            Cash from another bank
+          </button>
+        </div>
+      }
+    </div>
+  }
+  @for (account of banks(); track account.id) {
+    <div class="bank ruled">
+      <div class="row between">
+        <h3>
+          {{ account.name }} <span class="quiet">{{ account.currency }}</span>
+        </h3>
+        <button
+          type="button"
+          class="chip"
+          [attr.aria-label]="'Add a row, ' + account.name + ' ' + account.currency"
+          (click)="addPayment(account)"
+        >
+          Add a row
+        </button>
+      </div>
+      @if (account.rows.length) {
+        <details>
+          <summary>
+            Show {{ account.rows.length }} {{ account.rows.length === 1 ? 'row' : 'rows' }}
+          </summary>
+          @for (row of account.rows; track row.id) {
+            <app-item-row [row]="row" />
+          }
+        </details>
+      }
+    </div>
+  } @empty {
+    <p>No banks yet. Add your first one.</p>
+  }
+  <div class="row wrap ruled">
+    <button type="button" class="chip" (click)="forms.addBank()">Add a bank</button>
+    @if (banks().length) {
+      <button type="button" class="chip" (click)="forms.deleteBank()">Delete a bank</button>
+    }
+  </div>
+  <div><button type="button" class="go" (click)="page.go(5)">Continue</button></div>
+</div>

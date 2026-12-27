@@ -1,0 +1,270 @@
+@if (page() && !point()) {
+  <section class="card">
+    <h1>No snapshot yet</h1>
+    <p class="quiet">Update your first month and your net worth appears here.</p>
+    <div><a class="go" routerLink="/close">Go to Month close</a></div>
+  </section>
+} @else if (page()) {
+  <section class="hero">
+    <div class="row wrap end hero-head">
+      <div class="grow">
+        <p class="quiet">Net worth, {{ monthName(point().month, 'long', true) }}</p>
+        <h1 class="big">
+          <span class="unit">NT$</span>{{ store.money(point().net).replace('NT$', '') }}
+        </h1>
+        @if (point().change !== null) {
+          <p class="quiet changes">
+            <span
+              ><b>{{ store.signed(point().change!) }}</b> in {{ monthName(point().month) }}</span
+            >
+            @if (point().change_since_first !== null) {
+              <span
+                ><b>{{ store.signed(point().change_since_first!) }}</b> since
+                {{ monthName(points()[0].month, 'long', true) }}</span
+              >
+            }
+          </p>
+        }
+      </div>
+      <div class="stats">
+        <div>
+          <p class="quiet">Securities</p>
+          <p class="figure">{{ store.money(point().securities) }}</p>
+          <p class="quiet small">{{ share('Investments') }} of assets</p>
+        </div>
+        <div>
+          <p class="quiet">Cash</p>
+          <p class="figure">{{ store.money(point().cash) }}</p>
+          <p class="quiet small">{{ share('Cash') }} of assets</p>
+        </div>
+        @if (point().loan) {
+          <div>
+            <p class="quiet">Personal loan</p>
+            <p class="figure">{{ store.money(-point().loan) }}</p>
+          </div>
+        }
+      </div>
+    </div>
+
+    <div class="row wrap" role="group" aria-label="Growth over">
+      @for (r of ranges(); track r.value) {
+        <button
+          type="button"
+          class="chip"
+          [attr.aria-pressed]="r.value === range()"
+          [disabled]="r.short"
+          [title]="r.short ? 'There are no earlier months to show yet' : ''"
+          (click)="range.set(r.value)"
+        >
+          {{ r.label }}
+        </button>
+      }
+    </div>
+
+    <div class="trend">
+      @if (!store.hidden()) {
+        @for (line of chart().grid; track line.top) {
+          <div class="grid-line" [style.top.px]="line.top">
+            <span>{{ line.label }}</span>
+          </div>
+        }
+      }
+      <svg
+        viewBox="0 0 1000 220"
+        preserveAspectRatio="none"
+        role="img"
+        aria-label="Net worth, and net worth without investment gains, by month"
+      >
+        <defs>
+          <linearGradient id="gain" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#cdd6f4" stop-opacity=".42" />
+            <stop offset="1" stop-color="#89b4fa" stop-opacity=".06" />
+          </linearGradient>
+        </defs>
+        <path [attr.d]="chart().gap" fill="url(#gain)" />
+        <path [attr.d]="chart().put" class="line put" />
+        <path [attr.d]="chart().net" class="line net" />
+        <path [attr.d]="chart().netSoFar" class="line net so-far" />
+      </svg>
+      <span
+        class="marker-line"
+        [style.left.%]="chart().left"
+        [style.top.px]="chart().gapTop"
+        [style.height.px]="chart().gapHeight"
+      ></span>
+      <span
+        class="gap-label"
+        [class.right]="chart().left < 50"
+        [style.left.%]="chart().left"
+        [style.top.px]="chart().labelTop"
+      >
+        Investment {{ point().gain < 0 ? 'losses' : 'gains' }}
+        <b>{{ store.money(abs(point().gain)) }}</b>
+      </span>
+      <span class="dot net" [style.left.%]="chart().left" [style.top.px]="chart().netTop"></span>
+      <span class="dot put" [style.left.%]="chart().left" [style.top.px]="chart().putTop"></span>
+      <div class="month-buttons">
+        @for (p of points(); track p.month; let i = $index) {
+          <button
+            type="button"
+            [class.on]="i === index()"
+            [attr.aria-pressed]="i === index()"
+            [attr.aria-label]="monthName(p.month, 'long', true) + ', ' + store.money(p.net)"
+            (click)="pick(p.month)"
+          >
+            {{ labels()[i] }}
+          </button>
+        }
+      </div>
+    </div>
+    <div class="row wrap between small quiet">
+      <span class="legend">
+        <span><i class="bar" style="background: #ffffff"></i>Net worth</span>
+        <span
+          ><i class="bar" style="background: #89b4fa"></i>Without investment gains,
+          {{ store.money(point().put) }}</span
+        >
+      </span>
+      <span>Pick a month for the cards below</span>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="row wrap between">
+      <h2>
+        Why it changed in {{ wholeYear() ? year().year : monthName(point().month, 'long', true) }}
+      </h2>
+      <div class="row">
+        <button
+          type="button"
+          class="chip"
+          [attr.aria-pressed]="!wholeYear()"
+          (click)="wholeYear.set(false)"
+        >
+          {{ monthName(point().month, 'short') }}
+        </button>
+        <button
+          type="button"
+          class="chip"
+          [attr.aria-pressed]="wholeYear()"
+          (click)="wholeYear.set(true)"
+        >
+          {{ year().year }}
+        </button>
+      </div>
+    </div>
+    @if (!bridge().length) {
+      <p>
+        {{ monthName(point().month) }} is your first snapshot, so there is nothing to compare it
+        with.
+      </p>
+    } @else {
+      <div class="bridge">
+        @for (row of bridge(); track row.label) {
+          <ng-template #cells>
+            <span>{{ row.label }}{{ row.opens ? ' →' : '' }}</span>
+            <span class="track">
+              <i class="zero" [style.left.%]="row.zero"></i>
+              <i
+                class="fill"
+                [style.left.%]="row.left"
+                [style.width.%]="row.width"
+                [style.background]="row.color"
+              ></i>
+            </span>
+            <b>{{ store.signed(row.value) }}</b>
+          </ng-template>
+          @if (row.opens) {
+            <a
+              class="bridge-row opens"
+              routerLink="/spending"
+              [queryParams]="wholeYear() ? { year: year().year } : { month: point().month }"
+              [attr.aria-label]="
+                row.label +
+                ', ' +
+                store.signed(row.value) +
+                '. Open spending in ' +
+                (wholeYear() ? year().year : monthName(point().month))
+              "
+            >
+              <ng-container [ngTemplateOutlet]="cells" />
+            </a>
+          } @else {
+            <div class="bridge-row" [class.total]="row.kind === 'total'">
+              <ng-container [ngTemplateOutlet]="cells" />
+            </div>
+          }
+        }
+      </div>
+      <p class="small quiet">Blue adds, orange takes away. Yellow has no matching record yet.</p>
+    }
+  </section>
+
+  <div class="cards">
+    <section class="card split-card">
+      <h2>Cash and investments</h2>
+      <div class="share" aria-hidden="true">
+        @for (part of split().bar; track part.name) {
+          <i [style.flex-grow]="part.value" [style.background-color]="part.color"></i>
+        }
+      </div>
+      <div class="scroll-x">
+        <table class="table" style="min-width: 420px">
+          <thead>
+            <tr>
+              <th scope="col">Part</th>
+              <th scope="col" class="right">Share</th>
+              <th scope="col" class="right">Value</th>
+              <th scope="col" class="right">Gain</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of split().rows; track row.name; let i = $index) {
+              <tr>
+                <th scope="row" [class.sub]="i > 1" [class.lead]="i < 2">
+                  @if (row.color) {
+                    <i class="swatch inline" [style.background]="row.color"></i>
+                  }
+                  {{ row.name }}
+                </th>
+                <td class="right">
+                  <b>{{ row.share === null ? '–' : row.share.toFixed(1) + '%' }}</b>
+                </td>
+                <td class="right">{{ store.money(row.value) }}</td>
+                @if (row.gain === null) {
+                  <td class="right quiet">–</td>
+                } @else {
+                  <td class="right" [class.down]="row.gain < 0">{{ store.signed(row.gain) }}</td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Passive income in {{ year().year }}</h2>
+      <div class="row wrap between end">
+        <p class="figure large">{{ store.money(passive().total) }}</p>
+        @if (passive().year_before > 0) {
+          <p class="quiet">{{ store.money(passive().year_before) }} in {{ +year().year - 1 }}</p>
+        }
+      </div>
+      <div class="share slim" aria-hidden="true">
+        @for (source of passive().sources; track source.name) {
+          @if (source.value > 0) {
+            <i [style.flex-grow]="source.value" [style.background-color]="source.color"></i>
+          }
+        }
+      </div>
+      @for (source of passive().sources; track source.name) {
+        <div class="row">
+          <i class="swatch" [style.background]="source.color"></i>
+          <span class="grow">{{ source.name }}</span>
+          <b>{{ store.money(source.value) }}</b>
+        </div>
+      }
+    </section>
+  </div>
+}

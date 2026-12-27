@@ -1,0 +1,219 @@
+@if (page(); as p) {
+  @if (store.now().waiting_trades) {
+    <a class="need" routerLink="/close" [queryParams]="{ step: 5, part: 'update' }">
+      <span class="grow">
+        New or changed trades wait in Month close until you update
+        {{ monthName(store.now().closing) }}
+      </span>
+      <span aria-hidden="true" class="quiet">→</span>
+    </a>
+  }
+
+  @for (section of p.sections; track section.currency) {
+    <section class="card">
+      <div class="row wrap between end">
+        <div>
+          <h2>{{ titles[section.currency] }}</h2>
+          <p class="figure large">{{ store.money(section.market, section.currency) }}</p>
+        </div>
+        <div class="stats compact">
+          <div>
+            <p class="quiet">Cost</p>
+            <p class="figure">{{ store.money(section.cost, section.currency) }}</p>
+          </div>
+          <div>
+            <p class="quiet">Gain</p>
+            @if (section.gain === null) {
+              <p class="figure quiet">–</p>
+            } @else {
+              <p class="figure" [class.down]="section.gain < 0">
+                {{ store.signed(section.gain, section.currency) }}
+                <span class="percent"
+                  >{{ section.gain < 0 ? '−' : '+' }}{{ abs(section.percent).toFixed(1) }}%</span
+                >
+              </p>
+            }
+          </div>
+          <div>
+            <p class="quiet">Paid you in {{ p.paid_year }}</p>
+            <p class="figure">{{ store.money(section.paid, section.currency) }}</p>
+          </div>
+        </div>
+      </div>
+      @if (store.priceStatus() === 'loading' && section.unpriced.length) {
+        <p class="check">
+          Getting live prices. Until they arrive, prices are from the last update.
+        </p>
+      } @else if (section.unpriced.length) {
+        <p class="check">
+          ! No live price for {{ section.unpriced.join(', ') }}. The value uses the price of the
+          last update.
+          <button type="button" class="link" (click)="store.loadPrices()">Try again</button>
+        </p>
+      }
+      @if (section.holdings.length) {
+        <div class="scroll-x">
+          <table class="table holdings">
+            <thead>
+              <tr>
+                <th scope="col" style="width: 27%">Holding</th>
+                <th scope="col" class="right">Units</th>
+                <th scope="col" class="right">Price</th>
+                <th scope="col" class="right">Cost</th>
+                <th scope="col" class="right">Value</th>
+                <th scope="col" class="right">Gain</th>
+                <th scope="col" class="right">Paid in {{ p.paid_year }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (h of section.holdings; track h.ticker) {
+                <tr>
+                  <th scope="row">
+                    @if (h.items.length) {
+                      <button
+                        type="button"
+                        class="opens-items"
+                        [attr.aria-expanded]="isOpen(h)"
+                        (click)="toggle(h)"
+                      >
+                        {{ h.name }}
+                        @if (h.name !== h.ticker) {
+                          <span class="quiet">{{ h.ticker }}</span>
+                        }
+                      </button>
+                    } @else {
+                      {{ h.name }}
+                      @if (h.name !== h.ticker) {
+                        <span class="quiet">{{ h.ticker }}</span>
+                      }
+                    }
+                  </th>
+                  <td class="right">{{ units(h.shares) }}</td>
+                  @if (h.price === null) {
+                    <td class="right check">no price</td>
+                  } @else {
+                    <td class="right">{{ price(h.price) }}</td>
+                  }
+                  <td class="right">{{ store.money(h.cost_basis, h.currency) }}</td>
+                  @if (h.gain === null) {
+                    <td class="right quiet">–</td>
+                    <td class="right quiet">–</td>
+                  } @else {
+                    <td class="right">{{ store.money(h.value!, h.currency) }}</td>
+                    <td class="right" [class.down]="h.gain < 0">
+                      {{ store.signed(h.gain, h.currency) }}
+                    </td>
+                  }
+                  @if (h.paid > 0) {
+                    <td class="right">{{ store.money(h.paid, h.currency) }}</td>
+                  } @else {
+                    <td class="right quiet">–</td>
+                  }
+                </tr>
+                @if (isOpen(h)) {
+                  @for (item of h.items; track $index) {
+                    <tr class="item">
+                      <th scope="row">{{ item.date ?? 'Owned before Aura' }}</th>
+                      <td class="right">{{ units(item.shares) }}</td>
+                      <td></td>
+                      <td class="right">{{ store.money(item.cost_basis, h.currency) }}</td>
+                      @if (h.price === null) {
+                        <td class="right quiet">–</td>
+                        <td class="right quiet">–</td>
+                      } @else {
+                        <td class="right">{{ store.money(item.value!, h.currency) }}</td>
+                        <td class="right" [class.down]="item.gain! < 0">
+                          {{ store.signed(item.gain!, h.currency) }}
+                        </td>
+                      }
+                      <td class="right">
+                        <button
+                          type="button"
+                          class="link"
+                          [attr.aria-label]="
+                            'Edit ' + h.name + ', ' + (item.date ?? 'owned before Aura')
+                          "
+                          (click)="forms.correctItem(h, item)"
+                        >
+                          Edit
+                        </button>
+                      </td>
+                    </tr>
+                  }
+                }
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+      <div>
+        <button
+          type="button"
+          class="chip"
+          [attr.aria-label]="'Import shares, ' + titles[section.currency]"
+          (click)="forms.importShares(held(), section.currency)"
+        >
+          Import shares
+        </button>
+      </div>
+    </section>
+  } @empty {
+    <section class="card">
+      <h2>No investments yet</h2>
+      <p class="quiet">
+        Import what you already own. What you buy from now on, add in Month close.
+      </p>
+      <div>
+        <button type="button" class="chip" (click)="forms.importShares(held())">
+          Import shares
+        </button>
+      </div>
+    </section>
+  }
+
+  <section class="card">
+    <h2>What your investments earned in {{ p.year }}</h2>
+    <div class="scroll-x">
+      <table class="table earned">
+        <thead>
+          <tr>
+            <th scope="col">From</th>
+            <th scope="col" class="right">US dollars</th>
+            <th scope="col" class="right">Taiwan dollars</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (item of p.earned; track item.label) {
+            <tr [class.lead]="$last">
+              <th scope="row">{{ item.label }}</th>
+              @if (item.usd === null && item.twd === null) {
+                <td colspan="2" class="right quiet">Not recorded yet</td>
+              } @else {
+                <td class="right">{{ plus(item.usd, 'USD') }}</td>
+                <td class="right">{{ plus(item.twd, 'TWD') }}</td>
+              }
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card">
+    <div>
+      <h2>Stock from your company in {{ p.year }}</h2>
+      <p class="quiet">Stock that vested is pay, so it isn't in the earnings above.</p>
+    </div>
+    <div>
+      @for (vest of p.vests; track vest.id) {
+        <div class="list-row">
+          <span class="quiet day">{{ vest.date.slice(5) }}</span>
+          <span class="grow">{{ vest.ticker }}, {{ units(vest.shares) }} units</span>
+          <span>{{ store.exact(vest.amount, vest.currency) }}</span>
+        </div>
+      } @empty {
+        <p class="quiet">Not recorded yet</p>
+      }
+    </div>
+  </section>
+}

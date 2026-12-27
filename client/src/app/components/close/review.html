@@ -1,0 +1,242 @@
+<div class="stack review">
+  <div class="stack" id="part-balances">
+    <div>
+      <h2>1. What you have now</h2>
+      <p class="measure">
+        Copy the balance of every account, and what is left of the loan. The other tabs show them
+        after the next update.
+        @if (review().balances_on; as day) {
+          Last entered {{ dayName(day) }}.
+        }
+      </p>
+      @if (review().balances_on && review().moved_since) {
+        <p class="check">
+          ! {{ review().moved_since }}
+          {{ review().moved_since === 1 ? 'item is' : 'items are' }} newer than these balances, so
+          check them again.
+        </p>
+      }
+    </div>
+    <div class="fields">
+      @for (account of banks(); track account.id) {
+        <label class="labeled">
+          <span
+            >{{ account.name }} <span class="quiet">{{ account.currency }}</span></span
+          >
+          <input
+            class="field"
+            [class.masked]="store.hidden()"
+            type="number"
+            step="any"
+            [attr.aria-label]="'Balance of ' + account.name + ' ' + account.currency"
+            [name]="'a-' + account.id"
+            [ngModel]="balanceOf(account)"
+            (change)="typeBalance(account.id!, $any($event.target))"
+          />
+        </label>
+      }
+      @for (loan of review().loans; track loan.id) {
+        <label class="labeled">
+          <span>{{ loan.name }}</span>
+          <input
+            class="field"
+            [class.masked]="store.hidden()"
+            type="number"
+            step="any"
+            [name]="'l-' + loan.id"
+            [ngModel]="balanceOf(loan)"
+            (change)="typeBalance(loan.id!, $any($event.target))"
+          />
+        </label>
+      }
+    </div>
+    <div class="row wrap">
+      @if (!review().loans.length) {
+        <button type="button" class="chip" (click)="forms.addLoan()">Add a loan</button>
+      }
+      <span>
+        Total cash {{ store.money(review().cash) }}, net worth {{ store.money(review().net) }}
+        @if (review().unpriced.length) {
+          <span class="check">with some holdings at cost</span>
+        }
+      </span>
+    </div>
+  </div>
+
+  <div class="stack ruled" id="part-summary">
+    <div>
+      <h2>2. Summary</h2>
+      @if (review().summary; as g) {
+        <p class="quiet">
+          {{ monthName(page.month()) }} so far, compared with the end of
+          {{ monthName(g.before) }}
+        </p>
+      }
+    </div>
+    @if (!review().balances_on) {
+      <p class="check">! Enter this month's balances above first. The summary compares them.</p>
+    } @else if (review().summary) {
+      @if (review().summary; as g) {
+        <app-summary [summary]="g" [live]="true" />
+      }
+    } @else {
+      <p>There is no earlier snapshot to compare with, so nothing can be summed up yet.</p>
+    }
+  </div>
+
+  <div class="stack ruled" id="part-items">
+    <div>
+      <h2>3. Everything in {{ monthName(page.month()) }}</h2>
+      <p class="quiet">
+        {{ review().items.length }}
+        {{ review().items.length === 1 ? 'item' : 'items' }}.
+        {{
+          store.now().waiting
+            ? store.now().waiting + ' new, changed or deleted since the last update.'
+            : 'The other tabs show them all.'
+        }}
+        Click one to change or delete it. New ones are added in their own step.
+      </p>
+    </div>
+
+    <details [open]="page.showItems()" (toggle)="page.showItems.set($any($event.target).open)">
+      <summary>All items</summary>
+      @for (row of review().items; track row.id) {
+        <app-item-row [row]="row" />
+      }
+    </details>
+  </div>
+
+  <div class="stack ruled" id="part-update">
+    <div>
+      <h2>4. Update {{ monthName(page.month()) }}</h2>
+      <p class="measure">
+        @if (store.updatedOn(page.month()); as day) {
+          Last updated {{ day }}. {{ store.now().waiting || 'No' }}
+          {{ store.now().waiting === 1 ? 'item' : 'items' }} new, changed or deleted since then.
+        } @else {
+          Not updated yet. {{ store.now().waiting }}
+          {{ store.now().waiting === 1 ? 'item waits' : 'items wait' }} here.
+        }
+      </p>
+      <p class="measure quiet">
+        <b>Update</b> saves today's balances, prices and exchange rate, and sends every item to the
+        other tabs, as often as you like. From {{ dayName(store.now().closing_end) }} on, the button
+        shows <b>Close</b> when nothing has changed since the last update. That saves today's prices
+        and locks the month, then Month close moves on to {{ monthName(review().next_month) }}.
+      </p>
+      @if (late()) {
+        <p class="quiet">
+          Balances and prices are today's, not those of {{ dayName(store.now().closing_end) }}.
+        </p>
+      }
+      @if (review().balances_on && review().moved_since) {
+        <p class="check">
+          ! The balances are from {{ dayName(review().balances_on!) }}, older than your newest item.
+        </p>
+      }
+    </div>
+    @if (
+      store.priceStatus() !== 'loading' &&
+      (review().unpriced.length || store.now().live_rate === null)
+    ) {
+      <div>
+        <h2 class="check">Some prices didn't load</h2>
+        <p class="quiet">
+          Try again, or type them in. Aura won't save a snapshot with a guess in it.
+        </p>
+      </div>
+      <div class="fields">
+        @for (h of review().unpriced; track h.ticker + h.currency) {
+          <label class="labeled">
+            <span
+              >{{ h.name }} <span class="quiet">{{ h.currency }} per unit</span></span
+            >
+            <input
+              class="field"
+              type="number"
+              step="any"
+              [name]="'p-' + h.ticker"
+              [ngModel]="page.typedPrices()[h.ticker] ?? null"
+              (ngModelChange)="setPrice(h.ticker, $event)"
+            />
+          </label>
+        }
+        @if (store.now().live_rate === null) {
+          <label class="labeled">
+            <span>USD to TWD</span>
+            <input
+              class="field"
+              type="number"
+              step="any"
+              name="rate"
+              [(ngModel)]="page.typedRate"
+            />
+          </label>
+        }
+      </div>
+      <div>
+        <button type="button" class="chip" (click)="store.loadPrices()">Try again</button>
+      </div>
+    }
+    @for (reason of noPrices(); track reason) {
+      <p class="check">! {{ reason }}</p>
+    }
+    @if (page.begun() && review().forgotten.length) {
+      <div>
+        <b>Did you forget these?</b>
+        <p class="quiet">If they really didn't come, just carry on.</p>
+        @for (x of review().forgotten; track x.text) {
+          <button type="button" class="list-row" (click)="page.go(x.step)">
+            <span class="grow">{{ x.text }}</span>
+            <span class="quiet">Step {{ x.step }} →</span>
+          </button>
+        }
+      </div>
+    }
+    @if (page.begun() && !review().balances_on) {
+      <div>
+        <b>Finish this before you close {{ monthName(page.month()) }}</b>
+        <button type="button" class="list-row" (click)="page.go(5, 'balances')">
+          <span class="grow" [class.check]="store.now().closing_over">
+            {{ store.now().closing_over ? '! ' : '' }}Balances to enter
+          </span>
+          <span class="quiet">Above ↑</span>
+        </button>
+      </div>
+    }
+    @if (page.updateError()) {
+      <p class="error" role="alert">× {{ page.updateError() }}</p>
+    }
+    @if (page.message()) {
+      <p class="good" role="status">✓ {{ page.message() }}</p>
+    }
+    @if (page.confirming() && closes()) {
+      <p class="check" role="status">
+        ! After this, nothing in {{ monthName(page.month()) }} can be added, changed or deleted.
+      </p>
+      <div class="row wrap">
+        <button type="button" class="go" [disabled]="page.busy()" (click)="update(true)">
+          Close {{ monthName(page.month()) }} for good
+        </button>
+        <button type="button" class="chip" (click)="page.confirming.set(false)">Not yet</button>
+      </div>
+    } @else {
+      <div class="row wrap">
+        <button
+          type="button"
+          class="go"
+          [disabled]="page.busy() || !canUpdate()"
+          (click)="closes() ? page.confirming.set(true) : update()"
+        >
+          {{ closes() ? 'Close' : 'Update' }} {{ monthName(page.month()) }}
+        </button>
+        @if (!page.begun()) {
+          <span class="quiet">You can update it from {{ dayName(page.month() + '-01') }}</span>
+        } @else if (!store.now().closing_over) {
+          <span class="quiet">You can close it from {{ dayName(store.now().closing_end) }}</span>
+        }
+      </div>
+    }
+  </div>
+</div>

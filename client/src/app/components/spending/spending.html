@@ -1,0 +1,183 @@
+@if (page(); as p) {
+  <section class="card">
+    <div class="row wrap between">
+      <h1>Where each month went</h1>
+      <div class="row wrap" role="group" aria-label="Year">
+        @for (year of p.years; track year) {
+          <button
+            type="button"
+            class="chip"
+            [attr.aria-pressed]="year === p.year"
+            (click)="pickYear(year)"
+          >
+            {{ year }}
+          </button>
+        }
+      </div>
+    </div>
+    <div class="legend small quiet">
+      @for (type of types; track type.value) {
+        <span><i class="swatch" [style.background]="type.color"></i>{{ type.label }}</span>
+      }
+      <span><i class="bar" style="background: #ffffff"></i>Income</span>
+    </div>
+    @if (!bars().length) {
+      <p class="quiet">
+        Nothing here yet. Items appear once you update their month in Month close.
+      </p>
+    }
+    <div class="stacks">
+      @for (bar of bars(); track bar.month) {
+        <button
+          type="button"
+          [class.on]="bar.month === month()"
+          [class.so-far]="store.isOpen(bar.month)"
+          [attr.aria-pressed]="bar.month === month()"
+          [attr.aria-label]="
+            monthName(bar.month) +
+            ', income ' +
+            store.money(bar.income) +
+            ', spent ' +
+            store.money(bar.spent)
+          "
+          (click)="pick(bar.month)"
+        >
+          <span class="stack-bar">
+            @for (part of bar.parts; track part.value) {
+              <i [style.height.%]="part.height" [style.background-color]="part.color"></i>
+            }
+            <i class="income" [style.bottom.%]="bar.incomeAt"></i>
+          </span>
+          <span class="small quiet">{{ monthName(bar.month, 'short') }}</span>
+        </button>
+      }
+    </div>
+    @if (bars().length) {
+      <div class="figures ruled">
+        <div>
+          <p class="small quiet">Income in {{ month() ? monthName(month()!, 'short') : p.year }}</p>
+          <b>{{ store.money(totals().income) }}</b>
+        </div>
+        @for (type of types; track type.value) {
+          <div>
+            <p class="small quiet">{{ type.label }}</p>
+            <b>{{ store.money(totals()[type.value]) }}</b>
+          </div>
+        }
+        <div>
+          <p class="small quiet">Left over</p>
+          <b [class.down]="totals().left < 0">{{ store.signed(totals().left) }}</b>
+        </div>
+      </div>
+    }
+  </section>
+
+  @if (flexible().lines.length) {
+    <section class="card">
+      <div class="row wrap between">
+        <div>
+          <h2>Flexible spending in {{ p.year }}</h2>
+          <p class="quiet">Open a line to see what is in it.</p>
+        </div>
+        <p class="figure">{{ store.money(flexible().total) }}</p>
+      </div>
+      <div>
+        @for (line of flexible().lines; track line.name) {
+          <div class="line">
+            <button
+              type="button"
+              class="line-head"
+              [attr.aria-expanded]="opened() === line.name"
+              (click)="toggle(line.name)"
+            >
+              <span aria-hidden="true" class="quiet">{{ opened() === line.name ? '−' : '+' }}</span>
+              <b>{{ line.name }}</b>
+              <span class="line-bar"><i [style.width.%]="line.width"></i></span>
+              <span class="right quiet">{{ line.share }}</span>
+              <b class="right">{{ store.money(line.total) }}</b>
+            </button>
+            @if (opened() === line.name) {
+              @if (line.bars.length) {
+                <div class="line-months" role="list" [attr.aria-label]="line.name + ' by month'">
+                  @for (bar of line.bars; track bar.month) {
+                    <span role="listitem" [title]="bar.title" [attr.aria-label]="bar.title">
+                      <i [style.height.px]="bar.height" [class.on]="bar.month === month()"></i
+                      >{{ monthName(bar.month, 'short') }}
+                    </span>
+                  }
+                </div>
+              }
+              @if (line.smaller.length) {
+                <div class="line-smaller">
+                  @for (item of line.smaller; track item.name) {
+                    <div class="row between">
+                      <span>{{ item.name }}</span><span>{{ store.money(item.total) }}</span>
+                    </div>
+                  }
+                </div>
+              }
+            }
+          </div>
+        }
+      </div>
+    </section>
+  }
+
+  <section class="card">
+    <h2>Trips and projects in {{ p.year }}</h2>
+    <div>
+      @for (item of tags(); track item.tag) {
+        <div class="line">
+          <button
+            type="button"
+            class="tag-head"
+            [attr.aria-expanded]="openedTag() === item.tag"
+            (click)="toggleTag(item.tag)"
+          >
+            <span aria-hidden="true" class="quiet">{{ openedTag() === item.tag ? '−' : '+' }}</span>
+            <span class="grow">
+              <b>{{ item.tag }}</b>
+              <span class="kind" [style.color]="item.color">{{
+                item.is_trip ? 'Trip' : 'Project'
+              }}</span>
+              <span class="small quiet block">{{ item.detail }}</span>
+            </span>
+            <b>{{ store.money(item.total) }}</b>
+          </button>
+          @if (openedTag() === item.tag) {
+            <div class="line-smaller">
+              @for (part of item.items; track part.name) {
+                <div class="ranked">
+                  <span>{{ part.name }}</span>
+                  <span><i [style.width.%]="part.width" [style.background]="item.color"></i></span>
+                  <span class="right">{{ store.money(part.value) }}</span>
+                </div>
+              }
+            </div>
+          }
+        </div>
+      } @empty {
+        <p class="quiet">
+          Give items a tag in Month close, and what they cost together appears here.
+        </p>
+      }
+    </div>
+  </section>
+
+  @if (oneOffs().items.length) {
+    <section class="card">
+      <div class="row between">
+        <h2>One-offs in {{ p.year }}</h2>
+        <b>{{ store.money(oneOffs().total) }}</b>
+      </div>
+      <p class="quiet">Kept apart so they don't hide your normal month. Tagged ones are above.</p>
+      @for (item of oneOffs().items; track item.name) {
+        <div class="ranked">
+          <span>{{ item.name }}</span>
+          <span><i [style.width.%]="item.width" style="background: #cba6f7"></i></span>
+          <span class="right">{{ store.money(item.value) }}</span>
+        </div>
+      }
+    </section>
+  }
+}

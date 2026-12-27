@@ -1,0 +1,57 @@
+<div class="stack">
+  <div>
+    <h2>Add your card bills</h2>
+    <p class="measure">
+      One card at a time: every purchase, and any cashback on the bill. Cashback paid into a bank
+      account belongs to Banks.
+    </p>
+  </div>
+  @for (card of page.data()!.cards; track card.name) {
+    <div class="bank ruled">
+      <div class="ask">
+        <div class="grow">
+          <h3>{{ card.name }}</h3>
+          <p class="quiet">
+            @if (card.rows.length) {
+              {{ store.exact(card.total)
+              }}{{ card.back ? ', after ' + store.exact(card.back) + ' back' : '' }}
+            } @else {
+              No purchases yet
+            }
+          </p>
+        </div>
+        @if (cards().includes(card.name)) {
+          <button
+            type="button"
+            class="chip"
+            [attr.aria-label]="'Add a row, ' + card.name"
+            (click)="addPurchase(card)"
+          >
+            Add a row
+          </button>
+        } @else {
+          <span class="quiet">Removed</span>
+        }
+      </div>
+      @if (card.rows.length) {
+        <details>
+          <summary>
+            Show {{ card.rows.length }} {{ card.rows.length === 1 ? 'row' : 'rows' }}
+          </summary>
+          @for (row of card.rows; track row.id) {
+            <app-item-row [row]="row" [bill]="true" />
+          }
+        </details>
+      }
+    </div>
+  } @empty {
+    <p>No cards yet. Add your first one.</p>
+  }
+  <div class="row wrap ruled">
+    <button type="button" class="chip" (click)="forms.addCard()">Add a card</button>
+    @if (cards().length) {
+      <button type="button" class="chip" (click)="forms.removeCard()">Remove a card</button>
+    }
+  </div>
+  <div><button type="button" class="go" (click)="page.go(3)">Continue</button></div>
+</div>

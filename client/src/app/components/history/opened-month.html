@@ -1,0 +1,72 @@
+@if (page(); as p) {
+  <div class="stack month-open">
+    <div>
+      <h3>Summary</h3>
+      @if (p.summary) {
+        <app-summary [summary]="p.summary" />
+      } @else {
+        <p class="quiet">Your first snapshot, so there is nothing to compare it with.</p>
+      }
+    </div>
+    <div>
+      <h3>What you had</h3>
+      @for (row of p.had; track row.name) {
+        @if (row.parts.length) {
+          <details class="ruled sum">
+            <summary>
+              <span class="grow">{{ row.name }}</span>
+              <b>{{ store.money(row.value) }}</b>
+            </summary>
+            @for (part of row.parts; track $index) {
+              <div class="part">
+                <span class="grow">{{ part.name }}</span>
+                <span>{{ store.money(part.value) }}</span>
+              </div>
+            }
+          </details>
+        } @else {
+          <div class="ruled sum row">
+            <span class="grow">{{ row.name }}</span>
+            <b>{{ store.money(row.value) }}</b>
+          </div>
+        }
+      }
+      <div class="ruled sum row">
+        <span class="grow">USD to TWD</span>
+        <b>{{ p.rate.toFixed(3) }}</b>
+      </div>
+      @if (p.only_totals) {
+        <p class="small quiet">
+          {{ monthName(month()) }} was saved with totals only, without each account and holding.
+        </p>
+      }
+    </div>
+    <div>
+      <h3>What happened</h3>
+      @for (list of p.happened; track list.name) {
+        @if (list.rows.length) {
+          <details
+            class="ruled sum"
+            [open]="isOpen(list.name)"
+            (toggle)="setOpen(list.name, $any($event.target).open)"
+          >
+            <summary>
+              <span class="grow"
+                >{{ list.name }} <span class="quiet count">{{ count(list) }}</span></span
+              >
+              <span class="right">{{ total(list) }}</span>
+            </summary>
+            @for (row of list.rows; track row.id) {
+              <app-history-row [row]="row" />
+            }
+          </details>
+        } @else {
+          <div class="ruled sum row quiet">
+            <span class="grow">{{ list.name }}</span>
+            <span>None</span>
+          </div>
+        }
+      }
+    </div>
+  </div>
+}

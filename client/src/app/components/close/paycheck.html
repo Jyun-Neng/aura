@@ -1,0 +1,33 @@
+<div class="stack">
+  <div>
+    <h2>Enter your paycheck</h2>
+    <p class="measure">
+      Pay and deductions, as on your payslip. Click an item to change it. Income tax you pay from
+      your bank belongs to Banks.
+    </p>
+  </div>
+  <div class="bank ruled">
+    <div class="row between wrap">
+      <div>
+        <h3>Net pay {{ store.exact(pay().net) }}</h3>
+        <p class="quiet">Compare it with your payslip and your bank.</p>
+      </div>
+      <div class="row wrap">
+        @if (!pay().rows.length && pay().last_month) {
+          <button type="button" class="go" [disabled]="page.busy()" (click)="copyPaycheck()">
+            Copy {{ monthName(pay().last_month!) }}'s paycheck
+          </button>
+        }
+        <button type="button" class="chip" (click)="addPay()">Add a row</button>
+      </div>
+    </div>
+    <div>
+      @for (row of pay().rows; track row.id) {
+        <app-item-row [row]="row" />
+      } @empty {
+        <p class="quiet">Nothing entered yet.</p>
+      }
+    </div>
+  </div>
+  <div><button type="button" class="go" (click)="page.go(2)">Continue</button></div>
+</div>

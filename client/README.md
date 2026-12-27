@@ -1,36 +1,42 @@
 # AURA — Client
 
-Angular frontend for AURA, a personal finance dashboard for a Taiwan-based user with
-USD/TWD dual-currency holdings. Talks to the Rust/Axum backend in `../server` over a
-REST API (see `../CLAUDE.md` for the full API reference and data conventions).
+Angular frontend for AURA, a personal net worth tracker. It talks to the Rust/Axum backend in
+`../server` over a REST API. See `../CLAUDE.md` for the full API reference and data conventions.
 
 ## Pages
 
-- **Dashboard** — net worth, holdings, recent transactions, and the Asset Allocation
-  pie charts.
-- **Cash Ledger** (`/cashflow`) — bank accounts, cash flow transactions, and recurring
-  (auto-logged) transactions.
-- **Securities Ledger** (`/portfolio`) — stock/ETF/fund holdings.
-- **Asset Growth Ledger** (`/valuation`) — monthly net-worth snapshots.
-- **Analytics** (`/charts`) — asset growth, cash flow, passive income, and
-  unrealized gain/loss trend charts.
+- **Overview** (`/overview`) — net worth, why it changed, cash and investments, passive income.
+- **Month close** (`/close`) — paycheck, cards, investments, banks, then review and update.
+- **Spending** (`/spending`) — by type and category, trips and projects, one-offs.
+- **Investments** (`/investments`) — holdings and gains, one section per currency.
+- **History** (`/history`) — every saved month and what happened in it, and search across all items.
+
+The server calculates every figure, and the pages only display them:
+
+- `services/finance.service.ts`: every call to the API, and the data it sends and receives
+- `services/pages.ts`: what the server sends for each page
+- `services/store.ts`: what the tabs share, such as the loading status and how money is shown
+- `services/forms.ts`: the forms, shown in the dialog in `components/form-dialog`
+- `services/model.ts`: shared names, dates and lists
 
 ## Development server
 
 ```bash
-npm start   # = ng serve, http://localhost:4200
+npm install   # the first time
+npm start     # = ng serve, http://localhost:4200
 ```
 
-The backend (`cd ../server && cargo run`) must be running on `http://127.0.0.1:3000`
-for any page that fetches data.
+The backend (`cd ../server && cargo run`) must be running too: every page gets its data from it.
+`npm start` passes calls to `/api` on to `http://127.0.0.1:3000`.
 
 ## Building
 
 ```bash
-npx ng build
+npm run build
 ```
 
-Compiles the project into `dist/`.
+Compiles the project into `dist/`. The backend serves that build on `http://localhost:3000`, so
+the development server isn't needed to use the app.
 
 ## Running unit tests
 
@@ -45,10 +51,6 @@ npx ng test --watch=false
 ```bash
 npx prettier --write <file>
 ```
-
-Note: Prettier's HTML formatter expands inline SVG icons (used throughout the
-templates) onto many lines. Run it on `.ts` files freely; be prepared to manually
-re-collapse SVGs if you run it on `.html` files.
 
 ## Additional Resources
 

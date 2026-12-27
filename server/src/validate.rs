@@ -1,11 +1,20 @@
 // Format checks for date fields the schema stores as plain TEXT. Dates must
 // be zero-padded so they sort and group correctly as strings.
 
+use crate::error::{Problem, refuse};
 use chrono::NaiveDate;
 
 /// `YYYY-MM-DD`, a real calendar date.
 pub fn is_date(s: &str) -> bool {
     s.len() == 10 && NaiveDate::parse_from_str(s, "%Y-%m-%d").is_ok()
+}
+
+/// Refuses a date that isn't one. None is fine: the field was left out.
+pub fn check_date(field: &str, date: Option<&str>) -> Result<(), Problem> {
+    match date {
+        Some(d) if !is_date(d) => refuse(format!("{field} must be YYYY-MM-DD, got {d:?}")),
+        _ => Ok(()),
+    }
 }
 
 /// `YYYY-MM`, a real month.

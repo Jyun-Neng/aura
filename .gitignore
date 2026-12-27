@@ -5,4 +5,5 @@
 !server/example/aura-example.db
 .DS_Store
 server/config.yaml
+CLAUDE.local.md
 .claude/settings.local.json

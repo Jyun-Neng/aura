@@ -1,0 +1,85 @@
+<section class="card">
+  <div class="row wrap between end">
+    <div>
+      <h1>History</h1>
+      <p class="quiet">Every month you saved, and what happened in it.</p>
+    </div>
+    <input
+      class="field search"
+      type="search"
+      aria-label="Search every item"
+      placeholder="Search every item"
+      [value]="query()"
+      (input)="query.set($any($event.target).value)"
+    />
+  </div>
+
+  @if (store.now().waiting; as waiting) {
+    <a class="need" routerLink="/close" [queryParams]="{ step: 5, part: 'update' }">
+      <span class="grow">
+        {{ waiting }} new or changed {{ waiting === 1 ? 'item waits' : 'items wait' }} in Month
+        close until you update {{ monthName(store.now().closing) }}
+      </span>
+      <span aria-hidden="true" class="quiet">→</span>
+    </a>
+  }
+
+  @if (found(); as found) {
+    @if (found.count) {
+      <div>
+        <p class="quiet">
+          {{
+            found.count > found.rows.length
+              ? 'The newest ' + found.rows.length + ' of ' + found.count + ' items'
+              : found.count + (found.count === 1 ? ' item' : ' items')
+          }}, in every month
+        </p>
+        @for (row of found.rows; track row.id) {
+          <app-history-row [row]="row" [dated]="true" />
+        }
+      </div>
+    } @else {
+      <p>Nothing matches “{{ query() }}”. Try part of a name, a category, a tag or an amount.</p>
+    }
+  } @else {
+    @for (group of years(); track group.year) {
+      <div>
+        <div class="month-row month-head quiet small">
+          <h2>{{ group.year }}</h2>
+          <span>Net worth</span>
+          <span>Change</span>
+          <span>Left over</span>
+        </div>
+        @for (m of group.months; track m.month) {
+          <button
+            type="button"
+            class="month-row"
+            [attr.aria-expanded]="isOpen(m.month)"
+            (click)="toggle(m.month)"
+          >
+            <span>
+              <span aria-hidden="true" class="quiet mark">{{ isOpen(m.month) ? '−' : '+' }}</span>
+              <b>{{ monthName(m.month) }}</b>
+              <span class="quiet small so-far">{{ store.soFar(m.month) }}</span>
+            </span>
+            <b>{{ store.money(m.net) }}</b>
+            <span
+              ><span class="quiet small on-phone">Change </span
+              >{{ m.change === null ? '–' : store.signed(m.change) }}</span
+            >
+            <span
+              ><span class="quiet small on-phone">Left over </span>{{ store.signed(m.left) }}</span
+            >
+          </button>
+          @if (isOpen(m.month)) {
+            <app-opened-month [month]="m.month" />
+          }
+        }
+      </div>
+    } @empty {
+      @if (loaded()) {
+        <p>Your months appear here once you update the first one in Month close.</p>
+      }
+    }
+  }
+</section>

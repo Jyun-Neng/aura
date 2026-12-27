@@ -9,14 +9,19 @@ const SAMPLE_TEMPLATE: &str = "example/aura-example.db";
 const SAMPLE_DATABASE: &str = "example/sample.db";
 
 #[derive(serde::Deserialize)]
-struct Config {
+#[serde(deny_unknown_fields)]
+struct ConfigFile {
     database: String,
 }
 
-/// Reads `database` from config.yaml in the server crate's folder, wherever the
-/// server is started from, falling back to config.example.yaml when there's no
-/// config.yaml. A relative path is resolved against that folder.
-pub fn database_path() -> Result<PathBuf, String> {
+pub struct Config {
+    pub database: PathBuf,
+}
+
+/// Reads config.yaml in the server crate's folder, wherever the server is
+/// started from, falling back to config.example.yaml when there's no
+/// config.yaml. A relative database path is resolved against that folder.
+pub fn load() -> Result<Config, String> {
     let server_dir = Path::new(env!("CARGO_MANIFEST_DIR"));
     let mut config_path = server_dir.join(CONFIG_FILE);
     if !config_path.is_file() {
@@ -28,7 +33,7 @@ pub fn database_path() -> Result<PathBuf, String> {
     }
     let text = std::fs::read_to_string(&config_path)
         .map_err(|e| format!("Can't read {}: {}", config_path.display(), e))?;
-    let config: Config = serde_yaml_ng::from_str(&text)
+    let config: ConfigFile = serde_yaml_ng::from_str(&text)
         .map_err(|e| format!("Invalid {}: {}", config_path.display(), e))?;
 
     let mut path = expand_home(&config.database);
@@ -47,7 +52,7 @@ pub fn database_path() -> Result<PathBuf, String> {
             config_path.display()
         ));
     }
-    Ok(path)
+    Ok(Config { database: path })
 }
 
 fn expand_home(path: &str) -> PathBuf {

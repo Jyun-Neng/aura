@@ -1,15 +1,23 @@
 mod bank_accounts;
+mod cards;
 mod cash_flow;
-mod charts;
 mod historical_assets;
 mod investments;
-mod recurring_transactions;
+mod loans;
+mod paychecks;
+mod snapshots;
+mod trades;
+mod trips;
 mod valuation;
 
 pub use bank_accounts::*;
+pub use cards::*;
 pub use cash_flow::*;
-pub use charts::*;
 pub use historical_assets::*;
 pub use investments::*;
-pub use recurring_transactions::*;
+pub use loans::*;
+pub use paychecks::*;
+pub use snapshots::*;
+pub use trades::*;
+pub use trips::*;
 pub use valuation::*;

@@ -1,0 +1,42 @@
+@if (summary(); as s) {
+  <div>
+    @for (line of s.lines; track line.label) {
+      <details class="ruled sum">
+        <summary>
+          <span class="grow">{{ line.label }}</span>
+          <b>{{ store.signed(line.value) }}</b>
+        </summary>
+        @for (part of line.details; track $index) {
+          <div class="part">
+            <span class="grow">{{ part.label }}</span>
+            <span>{{ store.signed(part.value.amount, part.value.currency) }}</span>
+          </div>
+        }
+        @if (line.note) {
+          <p class="small quiet">{{ line.note }}</p>
+        }
+      </details>
+    }
+    <details class="ruled sum" [open]="live()">
+      <summary>
+        <span class="grow">Not explained</span>
+        <b [class.check]="s.matters">{{ store.signed(s.unexplained) }}</b>
+      </summary>
+      @for (x of s.apart; track x.currency) {
+        <div class="part">
+          <span class="grow">{{
+            x.currency === 'TWD' ? 'Taiwan dollar accounts' : 'US dollar accounts'
+          }}</span>
+          <span>{{ x.amount > 0 ? '+' : '' }}{{ store.exact(x.amount, x.currency) }}</span>
+        </div>
+      }
+      <p class="small quiet">
+        Money you changed from one currency to the other shows in both, and cancels out in the
+        total.
+      </p>
+    </details>
+  </div>
+  @if (vests()) {
+    <p class="quiet">Stock vested: {{ vests() }}. No cash moved.</p>
+  }
+}

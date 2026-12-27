@@ -1,0 +1,13 @@
+<button type="button" class="list-row" (click)="forms.editItem(row())">
+  <span class="quiet day">{{ day() }}</span>
+  <span class="grow">
+    {{ row().description }}
+    <span class="quiet small wide">
+      {{ row().category }}
+      @if (row().step === 'cards' && !bill()) {
+        <span class="nowrap">{{ whenOf(row()) }}</span>
+      }
+    </span>
+  </span>
+  <span>{{ amount() }}</span>
+</button>

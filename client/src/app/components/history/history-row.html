@@ -1,0 +1,14 @@
+<div class="list-row item">
+  <span class="quiet day" [class.dated]="dated()">
+    @if (dated()) {
+      {{ shortDay(row().date) }} {{ row().date.slice(0, 4) }}
+    } @else {
+      {{ shortDay((row().step === 'cards' && row().purchase_date) || row().date) }}
+    }
+  </span>
+  <span class="grow">
+    {{ row().description }}
+    <span class="quiet small block">{{ about(row()) }}</span>
+  </span>
+  <span>{{ amount(row()) }}</span>
+</div>

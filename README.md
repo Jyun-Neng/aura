@@ -1,75 +1,71 @@
-# AURA - Personal finance dashboard, with Claude as assistant for logging and updating
+# AURA - Personal net worth tracker
 
-Single-user personal finance dashboard for a Taiwan-based user with USD/TWD
-dual-currency holdings. Rust/Axum backend, Angular frontend, SQLite database.
-Claude is the intended assistant for writing data.
+AURA is a local-first personal finance app that tracks net worth, spending and investments in
+US and Taiwan dollars. Its guided month-end close reconciles recorded activity with account
+balances, then shows how net worth changed, what drove the change, and how much passive
+income came in.
 
-## Running the app
-
-- Server config: copy `server/config.example.yaml` to `server/config.yaml`
-  (gitignored) and set `database` to your SQLite file. Without `config.yaml`
-  the server uses the example, which points at `server/example/sample.db`: a
-  gitignored working copy of the committed sample `server/example/aura-example.db`,
-  created on first use. A relative path resolves from `server/`; `~/` is expanded.
-- Backend: `cd server && cargo run` — serves on `http://127.0.0.1:3000`,
-  creates any missing tables in the configured database on startup. It
-  refuses to start if the database file is missing (it creates only the sample
-  copy). Browsers may call the API only from `http://localhost` /
-  `http://127.0.0.1` pages (any port).
-- Frontend: `cd client && npm start` (= `ng serve`) — serves on
-  `http://localhost:4200`.
-
-Checks:
-- Backend: `cargo fmt && cargo clippy --all-targets && cargo test && cargo build`
-- Frontend: `npx ng build`, `npx ng test --watch=false`, `npx prettier --write <file>`
+Built with Rust (Axum), Angular and SQLite. Financial data stays in a database file you control.
 
 ## Features
 
-### Cash Ledger
+- **Overview**: net worth this year, or over 1 or 3 years. Pick a month to see what changed it,
+  the split between cash and investments, and that year's passive income.
+- **Month close**: a guided workflow for paychecks, card statements, investments and bank
+  activity. It reminds you of missing items, and shows any change in balances that your
+  records don't explain. Closing a month locks it.
+- **Spending**: fixed, flexible and one-off spending against income, trips and
+  projects, for the year you pick.
+- **Investments**: live value, cost, gains and income of stocks, ETFs and funds in each
+  currency. Purchases and vests are tracked as separate lots, and sales use FIFO. Existing
+  holdings can be imported with their total cost.
+- **History**: every saved month, with search across all items.
 
-Manages bank account balances (USD/TWD) and logs cash flow transactions —
-income and expenses, each tagged with a category and a direction (`inflow`/`outflow`).
-Also supports recurring transactions: a rule with a `next_run_date` that auto-logs
-a matching Cash Flow entry every month on the same day (clamped in shorter months),
-with catch-up for months the server was offline, until deleted.
+Net worth excludes the value of a home and its mortgage. Other loans are subtracted.
 
-### Securities Ledger
+## Getting started
 
-Tracks investment holdings — stocks, ETFs, and funds — with shares/units and
-cost basis, denominated in USD or TWD. Currency determines the trading market
+You need [Rust](https://rustup.rs) and [Node.js](https://nodejs.org). Windows isn't supported.
 
-### Asset Growth Ledger
+1. Build the pages, the first time and after they change:
 
-Monthly snapshots of net worth composition: bank balance, market value, and
-cost basis, each split USD/TWD, plus that month's USD→TWD exchange rate. Every
-historical USD amount elsewhere in the app converts to TWD using *its own
-month's* logged rate (not a single live rate), so charts stay accurate as the
-exchange rate drifts over time. Snapshots can be logged manually or aggregated
-automatically from current data ("Snapshot Current Month").
+   ```bash
+   cd client && npm install && npm run build
+   ```
 
-### Valuation
+2. From the project folder, start the server and keep it running:
 
-Live-fetched on every request, nothing cached in the database: the current
-USD/TWD exchange rate and each held ticker's closing price. Powers the
-Dashboard's real-time figures and the Securities Ledger's current-value column.
+   ```bash
+   cd server && cargo run
+   ```
 
-### Dashboard
+3. Open <http://localhost:3000>.
 
-At-a-glance view: net worth, bank deposits, securities portfolio, and
-year-to-date passive income, plus an Asset Allocation section with four pie
-charts (Balance vs. Investment, USD vs. TWD Investment, and a per-holding
-breakdown for each currency), switchable between Cost Basis and Market Value.
+Without any configuration, AURA opens with sample data.
 
-### Analytics
+### Use your own database
 
-Historical trend charts, aggregated server-side from the Asset Growth Ledger
-and Cash Ledger:
+Copy `server/config.example.yaml` to `server/config.yaml` and set `database` to your SQLite
+file. To start fresh, create an empty file first, such as `touch ~/aura.db`. The server won't
+start if the file is missing. Git ignores `config.yaml`.
 
-- **Asset Growth Trend** — Total Net Worth, Total Bank Balance, or Total Market
-  Value over time (one series shown at a time, since Bank Balance is on a much
-  smaller scale than the others), always in TWD using each month's logged rate.
-- **Cash Flow Timeline** — monthly inflows vs. outflows.
-- **Passive Income Trend** — Interest Income + Investment Distributions,
-  combined into a single monthly series.
-- **Unrealized Gain/Loss** — Total Market Value minus Total Cost Basis, per
-  month.
+Changes to the tables are numbered files in `server/migrations/`. The server applies new ones
+when it starts, after saving a backup next to the database. See [Database](docs/database.md) for
+the tables and how data moves between them.
+
+## Development
+
+Run `npm start` in `client/` for live reload at <http://localhost:4200>, with the server
+running too. The server calculates every figure (`server/src/pages/`), and the browser only
+displays them.
+
+| | Checks |
+|---|---|
+| Server | `cargo fmt && cargo clippy --all-targets && cargo test && cargo build` |
+| Client | `npx ng build`, `npx ng test --watch=false`, `npx prettier --write <file>` |
+
+## Exchange rates and prices
+
+Live prices come from Yahoo Finance and exchange rates from ExchangeRate-API. Each closed
+month keeps its own prices and rate, so history doesn't change when they move. If one can't be
+fetched, AURA shows the last saved value, and a month can't be updated until you enter it.

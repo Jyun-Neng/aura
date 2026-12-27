@@ -1,16 +1,16 @@
 import { Routes } from '@angular/router';
-import { DashboardComponent } from './components/dashboard/dashboard';
-import { PortfolioComponent } from './components/portfolio/portfolio';
-import { CashflowComponent } from './components/cashflow/cashflow';
-import { ValuationComponent } from './components/valuation/valuation';
-import { ChartsComponent } from './components/charts/charts';
+import { OverviewComponent } from './components/overview/overview';
+import { CloseComponent } from './components/close/close';
+import { SpendingComponent } from './components/spending/spending';
+import { InvestmentsComponent } from './components/investments/investments';
+import { HistoryComponent } from './components/history/history';
 
 export const routes: Routes = [
-  { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
-  { path: 'dashboard', component: DashboardComponent },
-  { path: 'portfolio', component: PortfolioComponent },
-  { path: 'cashflow', component: CashflowComponent },
-  { path: 'valuation', component: ValuationComponent },
-  { path: 'charts', component: ChartsComponent },
-  { path: '**', redirectTo: 'dashboard' },
+  { path: '', redirectTo: 'overview', pathMatch: 'full' },
+  { path: 'overview', component: OverviewComponent },
+  { path: 'close', component: CloseComponent },
+  { path: 'spending', component: SpendingComponent },
+  { path: 'investments', component: InvestmentsComponent },
+  { path: 'history', component: HistoryComponent },
+  { path: '**', redirectTo: 'overview' },
 ];

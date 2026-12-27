@@ -1,34 +1,40 @@
 use axum::{
     Router,
-    http::Method,
-    routing::{delete, get, put},
+    http::{HeaderValue, StatusCode, header::CACHE_CONTROL},
+    routing::{any, delete, get, post, put},
 };
+use std::path::Path;
 use std::sync::Arc;
-use tower_http::cors::{AllowOrigin, CorsLayer};
+use tower_http::{
+    services::{ServeDir, ServeFile},
+    set_header::SetResponseHeader,
+};
 
 mod config;
 mod db;
+mod error;
+mod figures;
 mod handlers;
+mod holdings;
+mod pages;
 mod pricing;
-mod recurring;
 mod validate;
 
 use db::Database;
 use handlers::*;
-use recurring::process_due_recurring_transactions;
 
 #[tokio::main]
 async fn main() {
-    let db_path = match config::database_path() {
-        Ok(p) => p,
+    let config = match config::load() {
+        Ok(c) => c,
         Err(e) => {
             eprintln!("{}", e);
             std::process::exit(1);
         }
     };
-    println!("Connecting to database: {}", db_path.display());
+    println!("Connecting to database: {}", config.database.display());
 
-    let db = match Database::init(&db_path).await {
+    let db = match Database::init(&config.database).await {
         Ok(d) => Arc::new(d),
         Err(e) => {
             eprintln!("Failed to initialize database: {}", e);
@@ -36,13 +42,16 @@ async fn main() {
         }
     };
 
-    // Catch up on any recurring transactions due since the server was last running
-    if let Err(e) = process_due_recurring_transactions(&db.pool).await {
-        eprintln!("Failed to process recurring transactions on startup: {}", e);
-    }
-
     // Build the Axum router
     let app = Router::new()
+        // What each tab shows, worked out here
+        .route("/api/pages/overview", get(pages::overview))
+        .route("/api/pages/spending", get(pages::spending))
+        .route("/api/pages/investments", get(pages::investments))
+        .route("/api/pages/history", get(pages::history))
+        .route("/api/pages/history/:month", get(pages::history_month))
+        .route("/api/pages/search", get(pages::search))
+        .route("/api/pages/close", get(pages::close))
         // Bank Accounts CRUD
         .route(
             "/api/bank-accounts",
@@ -52,14 +61,18 @@ async fn main() {
             "/api/bank-accounts/:id",
             put(update_bank_account).delete(delete_bank_account),
         )
-        // Investments CRUD
+        // Cards: their items keep the name of one that is removed
+        .route("/api/cards", get(list_cards).post(create_card))
+        .route("/api/cards/:name", delete(delete_card))
+        // Holdings: an update applies the trades. What was owned before Aura is
+        // imported, and an item can be corrected
         .route(
             "/api/investments",
-            get(list_investments).post(create_investment),
+            get(list_investments).post(import_shares),
         )
         .route(
-            "/api/investments/:id",
-            put(update_investment).delete(delete_investment),
+            "/api/investments/items/:id",
+            put(correct_item).delete(remove_import),
         )
         // Cash Flow CRUD
         .route(
@@ -70,81 +83,65 @@ async fn main() {
             "/api/cash-flow/:id",
             put(update_cash_flow).delete(delete_cash_flow),
         )
-        // Recurring Transactions CRUD
-        .route(
-            "/api/recurring-transactions",
-            get(list_recurring_transactions).post(create_recurring_transaction),
-        )
-        .route(
-            "/api/recurring-transactions/:id",
-            put(update_recurring_transaction).delete(delete_recurring_transaction),
-        )
-        // Historical Assets CRUD
-        .route(
-            "/api/historical-assets",
-            get(list_historical_assets).post(save_historical_asset),
-        )
-        .route(
-            "/api/historical-assets/:month",
-            delete(delete_historical_asset),
-        )
+        // The month's paycheck, saved in one step
+        .route("/api/paychecks", post(save_paycheck))
+        // Saved months: read-only, written by /api/snapshots
+        .route("/api/historical-assets", get(list_historical_assets))
         // Valuation Engine
         .route("/api/valuation", get(get_valuation))
-        // Aggregator Charting Pipeline
-        .route("/api/charts/aggregated", get(get_aggregated_charts))
-        .layer(
-            CorsLayer::new()
-                .allow_origin(AllowOrigin::predicate(|origin, _| {
-                    origin.to_str().is_ok_and(is_local_origin)
-                }))
-                .allow_methods(vec![Method::GET, Method::POST, Method::PUT, Method::DELETE])
-                .allow_headers(tower_http::cors::Any),
-        )
+        // Month close: prices everything and saves the month in one step
+        .route("/api/snapshots", post(create_snapshot))
+        .route("/api/holding-snapshots", get(list_holding_snapshots))
+        .route("/api/balance-snapshots", get(list_balance_snapshots))
+        // Loans CRUD
+        .route("/api/loans", get(list_loans).post(create_loan))
+        .route("/api/loans/:id", put(update_loan).delete(delete_loan))
+        // Tags: trips have dates, every other tag is a project
+        .route("/api/trips", get(list_trips).post(save_trip))
+        .route("/api/trips/:tag", delete(delete_trip))
+        // Trades CRUD
+        .route("/api/trades", get(list_trades).post(create_trade))
+        .route("/api/trades/:id", put(update_trade).delete(delete_trade))
+        // An unknown address of the API is an error, never a page.
+        .route("/api/*unknown", any(|| async { StatusCode::NOT_FOUND }))
+        .fallback_service(files())
         .with_state(db);
 
-    let listener = match tokio::net::TcpListener::bind("127.0.0.1:3000").await {
+    // `npm start` looks for the API on 3000.
+    let port = std::env::var("AURA_PORT").unwrap_or_else(|_| "3000".into());
+    let address = format!("127.0.0.1:{port}");
+    let listener = match tokio::net::TcpListener::bind(&address).await {
         Ok(l) => l,
         Err(e) => {
             eprintln!(
-                "Can't listen on 127.0.0.1:3000: {}. Is another AURA server already running?",
+                "Can't listen on {address}: {}. Is another AURA server already running?",
                 e
             );
             std::process::exit(1);
         }
     };
-    println!("Server running on http://127.0.0.1:3000");
+    println!("Aura is running on http://localhost:{port}");
     if let Err(e) = axum::serve(listener, app).await {
         eprintln!("Server error: {}", e);
         std::process::exit(1);
     }
 }
 
-// Browsers may call the API only from pages served on this machine (the
-// Angular dev server, on whatever port it picked). Any other website is
-// refused, so a page open in the browser can't read or change the data.
-// Non-browser clients such as curl don't send or check CORS headers.
-fn is_local_origin(origin: &str) -> bool {
-    let Some(rest) = origin.strip_prefix("http://") else {
-        return false;
-    };
-    let (host, port) = rest.split_once(':').unwrap_or((rest, ""));
-    matches!(host, "localhost" | "127.0.0.1") && port.chars().all(|c| c.is_ascii_digit())
-}
-
-#[cfg(test)]
-mod tests {
-    use super::is_local_origin;
-
-    #[test]
-    fn local_origins_only() {
-        assert!(is_local_origin("http://localhost:4200"));
-        assert!(is_local_origin("http://localhost:4201"));
-        assert!(is_local_origin("http://127.0.0.1:4200"));
-        assert!(is_local_origin("http://localhost"));
-        assert!(!is_local_origin("https://example.com"));
-        assert!(!is_local_origin("http://localhost.evil.com"));
-        assert!(!is_local_origin("http://localhost:4200.evil.com"));
-        assert!(!is_local_origin("http://127.0.0.1.evil.com:80"));
-        assert!(!is_local_origin("null"));
+/// The app itself, as `ng build` left it. Every tab has an address of its own
+/// that is no file: the page works out which one to show.
+///
+/// The pages come from the same address as the API, so nothing here allows
+/// other websites to read it, and browsers refuse them.
+fn files() -> SetResponseHeader<ServeDir<ServeFile>, HeaderValue> {
+    let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("../client/dist/client/browser");
+    let index = folder.join("index.html");
+    if !index.is_file() {
+        println!("The pages aren't built yet: run `npm run build` in client/.");
     }
+    // Browsers ask each time whether a file changed, so a new build shows at once.
+    SetResponseHeader::overriding(
+        ServeDir::new(folder).fallback(ServeFile::new(index)),
+        CACHE_CONTROL,
+        HeaderValue::from_static("no-cache"),
+    )
 }

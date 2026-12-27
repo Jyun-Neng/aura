@@ -1,0 +1,68 @@
+<div class="stack">
+  <div>
+    <h2>Add everything from your investments</h2>
+    <p class="measure">
+      What you bought or sold, stock that vested, option premiums, dividends and fund payouts.
+      Holdings change when you update the month.
+    </p>
+  </div>
+  @if (page.data()!.suggested.length) {
+    <div class="bank ruled">
+      <div>
+        <h3>Usual items</h3>
+        <p class="quiet">
+          From earlier months, with the last amount. Nothing is saved until you add it. Leave out
+          what didn't come: it goes away when you close the month.
+        </p>
+      </div>
+      <div>
+        @for (x of page.data()!.suggested; track x.id) {
+          <div class="ask entry">
+            <div class="grow">
+              <b>{{ x.description }}</b>
+              <p class="quiet">
+                {{ x.date.slice(5) }}
+              </p>
+            </div>
+            <span class="quiet">{{ x.currency === 'USD' ? 'US$' : 'NT$' }}</span>
+            <input
+              #amount
+              class="field amount"
+              [class.masked]="store.hidden()"
+              type="number"
+              step="any"
+              [attr.aria-label]="'Amount of ' + x.description"
+              [value]="x.amount"
+            />
+            <button
+              type="button"
+              class="chip"
+              [disabled]="page.busy()"
+              [attr.aria-label]="'Add ' + x.description"
+              (click)="addSuggested(x, amount)"
+            >
+              Add
+            </button>
+          </div>
+        }
+      </div>
+    </div>
+  }
+
+  <div class="bank ruled">
+    <div class="row between wrap">
+      <h3>In {{ monthName(page.month()) }}</h3>
+      <button type="button" class="chip" (click)="forms.editTrade()">
+        Record a trade or dividend
+      </button>
+    </div>
+    <div>
+      @for (trade of page.data()!.trades; track trade.id) {
+        <app-item-row [row]="trade" />
+      } @empty {
+        <p class="quiet">None recorded.</p>
+      }
+    </div>
+  </div>
+  <div><button type="button" class="go" (click)="page.go(4)">Continue</button></div>
+</div>
