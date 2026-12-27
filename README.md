@@ -1,11 +1,28 @@
 # AURA - Personal net worth tracker
 
+[![Version](https://img.shields.io/github/v/tag/Jyun-Neng/aura?sort=semver&label=version&labelColor=313244&color=cba6f7)](https://github.com/Jyun-Neng/aura/tags)
+[![License: MIT](https://img.shields.io/badge/license-MIT-94e2d5?labelColor=313244)](LICENSE)
+[![Rust](https://img.shields.io/badge/server-Rust-fab387?labelColor=313244&logo=rust&logoColor=cdd6f4)](https://www.rust-lang.org)
+[![Angular 21](https://img.shields.io/badge/client-Angular_21-f38ba8?labelColor=313244&logo=angular&logoColor=cdd6f4)](https://angular.dev)
+[![SQLite](https://img.shields.io/badge/data-SQLite-89b4fa?labelColor=313244&logo=sqlite&logoColor=cdd6f4)](https://sqlite.org)
+[![macOS and Linux](https://img.shields.io/badge/platform-macOS_%7C_Linux-a6e3a1?labelColor=313244)](#getting-started)
+
 AURA is a local-first personal finance app that tracks net worth, spending and investments in
 US and Taiwan dollars. Its guided month-end close reconciles recorded activity with account
 balances, then shows how net worth changed, what drove the change, and how much passive
 income came in.
 
 Built with Rust (Axum), Angular and SQLite. Financial data stays in a database file you control.
+
+![Overview: net worth over the year, and why it changed in the month picked](docs/screenshots/overview.jpg)
+
+<p>
+  <a href="docs/screenshots/month-close.jpg"><img src="docs/screenshots/month-close.jpg" width="32%" alt="Month close: the five steps, open at the paycheck"></a>
+  <a href="docs/screenshots/spending.jpg"><img src="docs/screenshots/spending.jpg" width="32%" alt="Spending: fixed, flexible and one-off spending against income"></a>
+  <a href="docs/screenshots/investments.jpg"><img src="docs/screenshots/investments.jpg" width="32%" alt="Investments: holdings in US and Taiwan dollars"></a>
+</p>
+
+Month close, Spending and Investments. All screenshots show the sample data.
 
 ## Features
 
@@ -69,3 +86,7 @@ displays them.
 Live prices come from Yahoo Finance and exchange rates from ExchangeRate-API. Each closed
 month keeps its own prices and rate, so history doesn't change when they move. If one can't be
 fetched, AURA shows the last saved value, and a month can't be updated until you enter it.
+
+## License
+
+[MIT](LICENSE)
