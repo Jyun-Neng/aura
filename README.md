@@ -71,8 +71,8 @@ Without any configuration, AURA opens with sample data.
 
 ### Build the Mac app
 
-On a Mac, AURA can also be an app of its own, without a terminal or a browser. Install Tauri's
-command once:
+On a Mac, AURA can also be an app of its own, without a terminal or a browser. It needs Rust 1.93 or
+newer, and Tauri's command, installed once:
 
 ```bash
 cargo install tauri-cli --version "^2" --locked
