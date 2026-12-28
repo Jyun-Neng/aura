@@ -13,7 +13,7 @@ async fn main() {
 
 async fn run() -> Result<(), String> {
     let here = Path::new(env!("CARGO_MANIFEST_DIR"));
-    let config = config::load(here, here)?;
+    let config = config::load(here)?;
     println!("Connecting to database: {}", config.database.display());
 
     let pages = here.join("../client/dist/client/browser");

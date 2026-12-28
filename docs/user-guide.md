@@ -3,9 +3,6 @@
 AURA works in months. During the month, everything is entered in **Month close**. An **Update**
 sends it to the other tabs, and a **Close** locks the month and moves on to the next one.
 
-To try this without your own data, choose **Use Sample Data** when the Mac app first opens, or later in
-its File menu. In a browser, AURA shows the sample until you set up a database.
-
 ## Set up your own data
 
 Start with an empty database, as described in the [README](../README.md#use-your-own-database), then:

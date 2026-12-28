@@ -67,8 +67,8 @@ The script tells you if a tool is missing, such as Apple's command line tools
 (`xcode-select --install`). Then it installs the packages, builds the app and puts it in
 Applications. The first time takes a few minutes.
 
-Open AURA from Applications. The first time, it asks whether to start with an empty database, open one
-you already have, or show the sample data.
+Open AURA from Applications. The first time, it asks you to create a new database or open one you
+already have.
 
 ### On Linux, or in a browser
 
@@ -87,8 +87,8 @@ Keep it running, and open <http://localhost:3000>. It shows sample data until yo
 AURA keeps everything in one SQLite file. You choose where it is, such as a folder that syncs with
 Google Drive, and AURA uses it there without making a copy.
 
-- **Mac app**: choose **New Database…** or **Open Database…** in the File menu. **Use Sample Data**
-  switches to the sample, and leaves your file as it is.
+- **Mac app**: choose **New Database…** or **Open Database…** when it first opens, or later in
+  the File menu.
 - **`cargo run`**: copy `server/config.example.yaml` to `server/config.yaml`, which Git ignores, and
   set `database` to your file. To start fresh, create an empty file first, such as `touch ~/aura.db`.
 
@@ -127,8 +127,8 @@ app first, because it uses the same port.
 This uses the sample data, even if the Mac app has your own, unless you create `server/config.yaml`.
 
 To try a change in the Mac app without installing it, stop the server, then run
-`(cd client && npm run build)` and `cd desktop && cargo run`. This opens the app with its own
-settings, so with your own data if you set that up.
+`(cd client && npm run build)` and `cd desktop && cargo run`. This uses the settings of `server/`
+too, not those of the installed app.
 
 The server calculates every figure (`server/src/pages/`), and the browser only displays them. A change
 to the tables is a new numbered file in `server/migrations/`. The

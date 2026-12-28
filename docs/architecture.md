@@ -39,12 +39,13 @@ rate. They contain the tickers you hold, but no amounts.
 
 `desktop/` is a small [Tauri](https://tauri.app) program. It uses `server/` as a library, starts it
 on port 3000 and shows `http://localhost:3000` in a window. Closing the window stops both. The pages
-and the sample database are packed inside the app, and its `config.yaml` is outside, so a new build
+are packed inside the app, and its `config.yaml` is outside, so a new build
 doesn't replace it. `install.sh` builds it all, with Tauri's command from npm, and puts the app in
 Applications.
 
 `desktop/src/database.rs` asks which database to use, at the first start and in the File menu. It
-checks the file, writes its location to `config.yaml`, and starts the app again.
+checks the file, writes its location to `config.yaml`, and starts the app again. The sample data is only
+for `cargo run`, in `server/` or `desktop/`.
 
 The window has no title bar, and the glass fills it. `desktop/src/title-bar.js` leaves room for the
 window buttons and adds the strip at the top that moves the window. That strip is all the pages may

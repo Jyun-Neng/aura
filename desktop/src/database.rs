@@ -1,21 +1,25 @@
 //! Which database the app uses: asked at the first start, and changed later in
 //! the File menu. The choice is written to config.yaml, and Aura starts again
 //! with it.
+//!
+//! `cargo run` uses the settings of the server instead, so without any it shows
+//! the sample data.
 
 use crate::RunningServer;
-use aura_server::config;
+use aura_server::config::{self, Config};
 use std::fs::File;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::thread;
+use tauri::http::Response;
 use tauri::menu::{Menu, MenuItem, MenuItemKind, PredefinedMenuItem, Submenu};
-use tauri::{AppHandle, Manager, async_runtime};
-use tauri_plugin_dialog::{
-    DialogExt, FileDialogBuilder, MessageDialogButtons, MessageDialogKind, MessageDialogResult,
-};
+use tauri::{AppHandle, Manager, WebviewUrl, async_runtime};
+use tauri_plugin_dialog::{DialogExt, FileDialogBuilder, MessageDialogKind};
+
+const DEVELOPING: bool = cfg!(debug_assertions);
+const SERVER: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../server");
 
 pub const NEW: &str = "New Database…";
 pub const OPEN: &str = "Open Database…";
-pub const SAMPLE: &str = "Use Sample Data";
 pub const QUIT: &str = "Quit";
 
 /// The usual menu, with the databases at the top of File.
@@ -43,10 +47,18 @@ pub fn menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
     file.prepend_items(&[
         &item(NEW, None::<&str>)?,
         &item(OPEN, Some("CmdOrCtrl+O"))?,
-        &item(SAMPLE, None)?,
         &PredefinedMenuItem::separator(app)?,
     ])?;
     Ok(menu)
+}
+
+/// The database to use, or None if the user hasn't chosen one yet.
+pub fn chosen(app: &AppHandle) -> Result<Option<Config>, String> {
+    if DEVELOPING {
+        return config::load(Path::new(SERVER)).map(Some);
+    }
+    let (settings, examples) = folders(app)?;
+    config::load_chosen(&settings, &examples)
 }
 
 /// Does what a menu item says. The dialogs wait for an answer, so they need a
@@ -56,28 +68,64 @@ pub fn choose(app: &AppHandle, item: &str) {
     thread::spawn(move || switch(&app, &item));
 }
 
-/// Asks until there is a database, with `message` above the choices.
-pub fn ask(app: &AppHandle, message: String, [first, second, third]: [&'static str; 3]) {
-    let app = app.clone();
-    thread::spawn(move || {
-        loop {
-            let answer = app
-                .dialog()
-                .message(&message)
-                .title("Aura")
-                .buttons(MessageDialogButtons::YesNoCancelCustom(
-                    first.into(),
-                    second.into(),
-                    third.into(),
-                ))
-                .blocking_show_with_result();
-            match answer {
-                MessageDialogResult::Custom(item) if item == QUIT => return app.exit(0),
-                MessageDialogResult::Custom(item) => switch(&app, &item),
-                _ => {}
+/// The scheme of the window that asks. macOS shows a question without a window
+/// outside the app, so it is a page of its own.
+pub const SCHEME: &str = "welcome";
+
+/// Shows a window that asks for a database, or that only says what is wrong.
+/// Closing it quits.
+pub fn ask(app: &AppHandle, title: &str, message: &str, choices: &[&str]) -> tauri::Result<()> {
+    let choices: String = choices
+        .iter()
+        .map(|text| match *text {
+            NEW => format!("<a href=\"aura:new\">{text}</a>"),
+            OPEN => format!("<a href=\"aura:open\">{text}</a>"),
+            _ => format!("<a href=\"aura:quit\">{text}</a>"),
+        })
+        .collect();
+    let page = include_str!("welcome.html")
+        .replace("{title}", title)
+        .replace(
+            "{message}",
+            &message.replace('&', "&amp;").replace('<', "&lt;"),
+        )
+        .replace("{choices}", &choices);
+    app.manage(WelcomePage(page));
+
+    let address = format!("{SCHEME}://localhost").parse().expect("an address");
+    let handle = app.clone();
+    crate::window(app, WebviewUrl::CustomProtocol(address))
+        .inner_size(640.0, 420.0)
+        .resizable(false)
+        .center()
+        .on_navigation(move |url| {
+            if url.scheme() == "aura" {
+                match url.path() {
+                    "new" => choose(&handle, NEW),
+                    "open" => choose(&handle, OPEN),
+                    _ => handle.exit(0),
+                }
             }
-        }
-    });
+            url.scheme() == SCHEME
+        })
+        .build()?;
+    Ok(())
+}
+
+struct WelcomePage(String);
+
+/// Answers the requests of that window: its page and the wallpaper.
+pub fn welcome_file(app: &AppHandle, path: &str) -> Response<Vec<u8>> {
+    let (kind, body) = if path == "/wallpaper.svg" {
+        let wallpaper = include_bytes!("../../client/public/wallpaper.svg");
+        ("image/svg+xml", wallpaper.to_vec())
+    } else {
+        ("text/html", app.state::<WelcomePage>().0.clone().into())
+    };
+    Response::builder()
+        .header("Content-Type", kind)
+        .body(body)
+        .expect("a valid header")
 }
 
 /// Returns only when no database was picked, or it can't be used.
@@ -85,7 +133,6 @@ fn switch(app: &AppHandle, item: &str) {
     let picked = match item {
         NEW => pick_new(app),
         OPEN => pick_existing(app),
-        SAMPLE => Ok(Some(config::SAMPLE_DATABASE.into())),
         _ => return,
     };
     let saved = picked.and_then(|path| match path {
@@ -96,11 +143,15 @@ fn switch(app: &AppHandle, item: &str) {
         Ok(true) => restart(app),
         Ok(false) => {}
         Err(e) => {
-            app.dialog()
+            let mut dialog = app
+                .dialog()
                 .message(e)
                 .title("Aura can't use this database")
-                .kind(MessageDialogKind::Error)
-                .blocking_show();
+                .kind(MessageDialogKind::Error);
+            if let Some(window) = app.get_webview_window("main") {
+                dialog = dialog.parent(&window);
+            }
+            dialog.blocking_show();
         }
     }
 }
@@ -144,9 +195,18 @@ fn files(app: &AppHandle) -> FileDialogBuilder<tauri::Wry> {
 }
 
 fn save(app: &AppHandle, database: PathBuf) -> Result<(), String> {
+    let (settings, examples) = folders(app)?;
+    config::save(&settings, &examples, &database)
+}
+
+/// The folders of config.yaml and of config.example.yaml.
+fn folders(app: &AppHandle) -> Result<(PathBuf, PathBuf), String> {
+    if DEVELOPING {
+        return Ok((SERVER.into(), SERVER.into()));
+    }
     let settings = app.path().app_config_dir().map_err(|e| e.to_string())?;
     let packed = app.path().resource_dir().map_err(|e| e.to_string())?;
-    config::save(&settings, &packed, &database)
+    Ok((settings, packed))
 }
 
 /// The server stops first, so its port is free for the next one.

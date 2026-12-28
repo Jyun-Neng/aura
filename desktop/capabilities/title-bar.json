@@ -4,6 +4,6 @@
   "description": "Moves and zooms the window from the strip in title-bar.js. The pages can use nothing else of Tauri.",
   "windows": ["main"],
   "local": false,
-  "remote": { "urls": ["http://localhost:3000"] },
+  "remote": { "urls": ["http://localhost:3000", "welcome://localhost"] },
   "permissions": ["core:window:allow-start-dragging", "core:window:allow-internal-toggle-maximize"]
 }

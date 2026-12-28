@@ -6,7 +6,7 @@ pub const EXAMPLE_CONFIG_FILE: &str = "config.example.yaml";
 // makes of it on first use, so running on sample data never modifies the
 // committed file.
 const SAMPLE_TEMPLATE: &str = "example/aura-example.db";
-pub const SAMPLE_DATABASE: &str = "example/sample.db";
+const SAMPLE_DATABASE: &str = "example/sample.db";
 
 #[derive(serde::Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -18,43 +18,58 @@ pub struct Config {
     pub database: PathBuf,
 }
 
-/// Reads config.yaml in `folder`, falling back to config.example.yaml in
-/// `examples` when there's no config.yaml. A relative database path is resolved
-/// against `folder`. The sample database also comes from `examples`: in the
-/// project both are server/, while the Mac app carries the examples inside it.
-pub fn load(folder: &Path, examples: &Path) -> Result<Config, String> {
+/// The settings for `cargo run`: config.yaml in `folder`, or without one the
+/// sample database.
+pub fn load(folder: &Path) -> Result<Config, String> {
+    if !folder.join(CONFIG_FILE).is_file() {
+        println!(
+            "No {CONFIG_FILE} found; using {EXAMPLE_CONFIG_FILE} (sample database). \
+             Copy it to {CONFIG_FILE} to use your own."
+        );
+    }
+    let (config_path, path) = read(folder, folder)?;
+    if !path.is_file() && path == folder.join(SAMPLE_DATABASE) {
+        std::fs::copy(folder.join(SAMPLE_TEMPLATE), &path)
+            .map_err(|e| format!("Can't create the sample database {}: {}", path.display(), e))?;
+        println!("Created {SAMPLE_DATABASE} from {SAMPLE_TEMPLATE}.");
+    }
+    found(&config_path, path)
+}
+
+/// The settings of the Mac app, which never shows the sample: None until the
+/// user has chosen a database. `examples` has config.example.yaml.
+pub fn load_chosen(folder: &Path, examples: &Path) -> Result<Option<Config>, String> {
+    let (config_path, path) = read(folder, examples)?;
+    if path == folder.join(SAMPLE_DATABASE) {
+        return Ok(None);
+    }
+    found(&config_path, path).map(Some)
+}
+
+/// Where config.yaml is, or else the example, and the database it names. A
+/// relative path is resolved against `folder`.
+fn read(folder: &Path, examples: &Path) -> Result<(PathBuf, PathBuf), String> {
     let mut config_path = folder.join(CONFIG_FILE);
     if !config_path.is_file() {
         config_path = examples.join(EXAMPLE_CONFIG_FILE);
-        println!(
-            "No {} found; using {} (sample database). Copy it to {} to use your own.",
-            CONFIG_FILE, EXAMPLE_CONFIG_FILE, CONFIG_FILE
-        );
     }
     let text = std::fs::read_to_string(&config_path)
         .map_err(|e| format!("Can't read {}: {}", config_path.display(), e))?;
     let config: ConfigFile = serde_yaml_ng::from_str(&text)
         .map_err(|e| format!("Invalid {}: {}", config_path.display(), e))?;
+    let database = folder.join(expand_home(&config.database));
+    Ok((config_path, database))
+}
 
-    let mut path = expand_home(&config.database);
-    if path.is_relative() {
-        path = folder.join(path);
-    }
-    if !path.is_file() && path == folder.join(SAMPLE_DATABASE) {
-        path.parent()
-            .map_or(Ok(()), std::fs::create_dir_all)
-            .and_then(|()| std::fs::copy(examples.join(SAMPLE_TEMPLATE), &path))
-            .map_err(|e| format!("Can't create the sample database {}: {}", path.display(), e))?;
-        println!("Created {} from {}.", SAMPLE_DATABASE, SAMPLE_TEMPLATE);
-    }
-    if !path.is_file() {
+fn found(config_path: &Path, database: PathBuf) -> Result<Config, String> {
+    if !database.is_file() {
         return Err(format!(
             "Database not found at {}. Check that the folder is available, or fix `database` in {}.",
-            path.display(),
+            database.display(),
             config_path.display()
         ));
     }
-    Ok(Config { database: path })
+    Ok(Config { database })
 }
 
 /// Writes config.yaml in `folder` with this database, and leaves the rest of the
@@ -89,19 +104,26 @@ mod tests {
     use super::*;
 
     #[test]
-    fn saves_another_database_and_keeps_the_comments() {
-        let here = Path::new(env!("CARGO_MANIFEST_DIR"));
+    fn the_app_uses_only_a_database_that_was_chosen() {
+        let examples = Path::new(env!("CARGO_MANIFEST_DIR"));
         let folder = std::env::temp_dir().join(format!("aura-{}", uuid::Uuid::new_v4()));
-        let mine = folder.join("記帳 \"2026\": #1.db");
-        for database in [Path::new(SAMPLE_DATABASE), &mine] {
-            save(&folder, here, database).unwrap();
+        assert!(load_chosen(&folder, examples).unwrap().is_none());
+
+        for name in ["first.db", "記帳 \"2026\": #1.db"] {
+            let mine = folder.join(name);
+            save(&folder, examples, &mine).unwrap();
+            assert!(load_chosen(&folder, examples).is_err()); // not there
             std::fs::write(&mine, "").unwrap();
-            let config = load(&folder, here).unwrap();
-            assert_eq!(config.database, folder.join(database));
+            let config = load_chosen(&folder, examples).unwrap().unwrap();
+            assert_eq!(config.database, mine);
         }
         let text = std::fs::read_to_string(folder.join(CONFIG_FILE)).unwrap();
         assert!(text.starts_with("# AURA's settings"));
         assert_eq!(text.matches("\ndatabase:").count(), 1);
+
+        // What the first version of the app wrote.
+        save(&folder, examples, Path::new(SAMPLE_DATABASE)).unwrap();
+        assert!(load_chosen(&folder, examples).unwrap().is_none());
         std::fs::remove_dir_all(folder).unwrap();
     }
 }
