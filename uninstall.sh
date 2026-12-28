@@ -24,7 +24,7 @@ if pgrep -f "/Aura.app/Contents/MacOS/aura" >/dev/null; then
 fi
 # A new database can be saved in any folder, so also in one that goes away.
 found=$(find "$settings" "${built[@]}" -name '*.db' \
-  ! -path '*/example/*' ! -path 'client/.angular/*' 2>/dev/null) || true
+  ! -path '*/example/*' ! -path 'client/.angular/*' ! -path 'client/node_modules/*' 2>/dev/null) || true
 if [[ -n $found ]]; then
   echo "This would remove a database. Move it to another folder first:" >&2
   echo "$found" >&2
