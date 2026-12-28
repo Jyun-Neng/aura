@@ -1,8 +1,10 @@
-# AURA server config. Copy this file to config.yaml (gitignored) and edit
-# that copy; the server uses this example only when config.yaml is missing.
+# AURA's settings. The server reads config.yaml in the folder it runs from:
+# server/ for `cargo run`, ~/Library/Application Support/io.github.jyun-neng.aura/
+# for the Mac app. In server/, copy this file to config.yaml (gitignored) and
+# edit that copy. The Mac app makes its own copy the first time it opens.
 
-# Where the SQLite database lives. A relative path resolves from this folder
-# (server/); ~/ is your home folder. The server refuses to start if the file
-# is missing, except for the sample below: example/sample.db is created on
-# first use as a copy of the committed example/aura-example.db.
+# Where the SQLite database lives. A relative path resolves from the folder of
+# config.yaml; ~/ is your home folder. AURA refuses to start if the file is
+# missing, except for the sample below: example/sample.db is created on first
+# use as a copy of the sample database.
 database: example/sample.db

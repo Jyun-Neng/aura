@@ -11,23 +11,28 @@
   the server uses the example, which points at `server/example/sample.db`: a
   gitignored working copy of the committed sample `server/example/aura-example.db`,
   created on first use. A relative path resolves from `server/`; `~/` is expanded.
+- Mac app: `cd desktop && cargo tauri build` (needs `cargo install tauri-cli --version "^2" --locked`) builds the pages
+  and `desktop/target/release/bundle/macos/Aura.app`. The server runs inside it on port 3000, so the API works the same
+  while it is open. Its settings are in `~/Library/Application Support/io.github.jyun-neng.aura/config.yaml`, not `server/config.yaml`.
 - Personal rules: `CLAUDE.local.md` (gitignored; template: `CLAUDE.local.example.md`). Read it before logging or changing data; where it is more specific, it wins.
 - Backend: `cd server && cargo run` — serves on `http://127.0.0.1:3000`, or on the port in `AURA_PORT`,
   runs the files in `server/migrations/` that the database hasn't had yet. Before it does, it saves a
   `<name>-backup-<time>.db` next to it and checks that the backup opens. It
   refuses to start if the database file is missing (it creates only the sample
   copy), or is from before 27 December 2026, when the migrations were combined into one file. It also
-  serves the pages, from `client/dist`. Other websites can't read the API: there are no CORS headers.
+  serves the pages, from `client/dist`. Other websites can't read the API: there are no CORS headers, and requests
+  to any host but `localhost` and `127.0.0.1` get a `403`.
 - Pages: `cd client && npm run build`; the server shows the last build. For development, `npm start` (= `ng serve`)
   shows changes at once on `http://localhost:4200` and passes `/api` on to the server.
 
 Checks:
 - Backend: `cargo fmt && cargo clippy --all-targets && cargo test && cargo build`
+- Mac app: `cd desktop && cargo fmt && cargo clippy`, after the pages are built
 - Frontend: `npx ng build`, `npx ng test --watch=false`, `npx prettier --write <file>`
 
 ## Database
 
-All personal financial data is stored in a SQLite database at the path set by `database` in `server/config.yaml` (or `server/config.example.yaml` if that's missing). Read it for the location; never commit `config.yaml`. Don't add database files to this repo other than the sample `server/example/aura-example.db`. Tables: `cash_flow`, `bank_accounts`, `cards`, `securities`, `investments`, `investment_changes`, `loans`, `trades`, `trips`, `historical_assets`, `holding_snapshots`, `balance_snapshots`, `sent_items`.
+All personal financial data is stored in a SQLite database at the path set by `database` in `server/config.yaml` (or `server/config.example.yaml` if that's missing; the Mac app has its own, see above). Read it for the location; never commit `config.yaml`. Don't add database files to this repo other than the sample `server/example/aura-example.db`. Tables: `cash_flow`, `bank_accounts`, `cards`, `securities`, `investments`, `investment_changes`, `loans`, `trades`, `trips`, `historical_assets`, `holding_snapshots`, `balance_snapshots`, `sent_items`.
 
 To change the tables, add the next numbered file to `server/migrations/`, such as `0004_what_it_does.sql`. Never edit or delete a file there once it has run: the server compares them and refuses to start. Then start the server once on a copy of the sample database and commit that copy too.
 

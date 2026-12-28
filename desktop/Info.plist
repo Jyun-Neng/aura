@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <!-- The window shows http://localhost, which macOS blocks in apps by default. -->
+  <key>NSAppTransportSecurity</key>
+  <dict>
+    <key>NSAllowsLocalNetworking</key>
+    <true/>
+  </dict>
+  <!-- Shown when macOS asks whether Aura may open a synced folder. -->
+  <key>NSFileProviderDomainUsageDescription</key>
+  <string>Aura needs this if your database is in a synced folder, such as Google Drive.</string>
+</dict>
+</plist>

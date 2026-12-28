@@ -69,19 +69,45 @@ Windows isn't supported.
 
 Without any configuration, AURA opens with sample data.
 
+### Build the Mac app
+
+On a Mac, AURA can also be an app of its own, without a terminal or a browser. Install Tauri's
+command once:
+
+```bash
+cargo install tauri-cli --version "^2" --locked
+```
+
+Then build the app, the first time and after the code changes:
+
+```bash
+(cd client && npm install)
+cd desktop && cargo tauri build
+```
+
+This builds the pages and the server too. Drag `desktop/target/release/bundle/macos/Aura.app` to
+Applications. The server runs while the app is open, on the same port as `cargo run`, so only one of
+them can run at a time.
+
 ### Use your own database
 
-Copy `server/config.example.yaml` to `server/config.yaml` and set `database` to your SQLite
-file. To start fresh, create an empty file first, such as `touch ~/aura.db`. The server won't
-start if the file is missing. Git ignores `config.yaml`. The [user guide](docs/user-guide.md)
-explains what to enter first.
+Set `database` to your SQLite file, in the settings of the way you start AURA:
+
+- **`cargo run`**: copy `server/config.example.yaml` to `server/config.yaml`, and edit that.
+  Git ignores it.
+- **Mac app**: edit `~/Library/Application Support/io.github.jyun-neng.aura/config.yaml`. The app
+  creates it the first time it opens. Open the app again after a change.
+
+To start fresh, create an empty file first, such as `touch ~/aura.db`. AURA won't
+start if the file is missing. The [user guide](docs/user-guide.md) explains what to enter first.
 
 Changes to the tables are numbered files in `server/migrations/`. The server applies new ones
 when it starts, after saving a backup next to the database.
 
 ### Update to a new version
 
-Run `git pull`, build the pages again as in step 1, and restart the server.
+Run `git pull`, build the pages again as in step 1, and restart the server. For the Mac app, build
+it again and replace the one in Applications.
 
 ## Development
 
@@ -92,6 +118,7 @@ displays them.
 | | Checks |
 |---|---|
 | Server | `cargo fmt && cargo clippy --all-targets && cargo test && cargo build` |
+| Mac app | `cargo fmt && cargo clippy`, after the pages are built |
 | Client | `npx ng build`, `npx ng test --watch=false`, `npx prettier --write <file>` |
 
 ## Exchange rates and prices

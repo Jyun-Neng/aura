@@ -1,0 +1,25 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Aura",
+  "identifier": "io.github.jyun-neng.aura",
+  "build": {
+    "beforeBuildCommand": { "script": "npm run build", "cwd": "../client" }
+  },
+  "app": {
+    "windows": []
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["app"],
+    "category": "Finance",
+    "icon": ["icons/icon.icns", "icons/icon.png"],
+    "resources": {
+      "../client/dist/client/browser/": "pages/",
+      "../server/config.example.yaml": "config.example.yaml",
+      "../server/example/aura-example.db": "example/aura-example.db"
+    },
+    "macOS": {
+      "signingIdentity": "-"
+    }
+  }
+}

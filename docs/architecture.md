@@ -12,9 +12,10 @@ flowchart LR
     server -. "USD to TWD" .-> fx["ExchangeRate-API"]
 ```
 
-The server listens only on `127.0.0.1`, so other devices can't reach it. There is no login. Outside
-requests are only for prices and the exchange rate. They contain the tickers you hold, but no
-amounts.
+The server listens only on `127.0.0.1`, so other devices can't reach it. There is no login. It
+refuses requests sent to any name but `localhost` and `127.0.0.1`, so a website that points its own
+name at your computer can't read your data. Outside requests are only for prices and the exchange
+rate. They contain the tickers you hold, but no amounts.
 
 ## Where things are
 
@@ -22,7 +23,8 @@ amounts.
 |---|---|
 | `client/src/app/components/` | One folder for each tab, and the form dialog |
 | `client/src/app/services/` | API calls, shared state and forms. See the [client README](../client/README.md) |
-| `server/src/main.rs` | Every API address, and serving the built pages |
+| `server/src/lib.rs` | Every API address, and serving the built pages |
+| `server/src/main.rs` | Starting the server with `cargo run` |
 | `server/src/handlers/` | Reads and writes of the records, one file for each kind |
 | `server/src/pages/` | What each tab shows, one file for each tab |
 | `server/src/figures.rs` | Calculations the tabs share, such as net worth and what explains a change |
@@ -31,6 +33,16 @@ amounts.
 | `server/src/db.rs` | Opening, backing up and migrating the database |
 | `server/migrations/` | The tables. See [Database](database.md) |
 | `server/example/` | The sample database |
+| `desktop/` | The Mac app |
+
+## The Mac app
+
+`desktop/` is a small [Tauri](https://tauri.app) program. It uses `server/` as a library, starts it
+on port 3000 and shows `http://localhost:3000` in a window. Closing the window stops both. The pages
+and the sample database are packed inside the app, and its `config.yaml` is outside, so a new build
+doesn't replace it.
+
+The pages use only the API, never Tauri's own functions, so they work the same in a browser.
 
 ## How a request works
 
