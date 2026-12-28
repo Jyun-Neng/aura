@@ -42,9 +42,9 @@ on port 3000 and shows `http://localhost:3000` in a window. Closing the window s
 and the sample database are packed inside the app, and its `config.yaml` is outside, so a new build
 doesn't replace it.
 
-The window has no title bar, so the wallpaper runs behind its buttons. `desktop/src/title-bar.js` adds
-the strip at the top that moves the window, and that strip is all the pages may use of Tauri. Everything
-else goes through the API, so the pages work the same in a browser.
+The window has no title bar, and the glass fills it. `desktop/src/title-bar.js` leaves room for the
+window buttons and adds the strip at the top that moves the window. That strip is all the pages may
+use of Tauri. Everything else goes through the API, so the pages work the same in a browser.
 
 ## How a request works
 
