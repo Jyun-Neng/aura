@@ -104,6 +104,17 @@ same database on two computers at once. The [user guide](docs/user-guide.md) exp
 Your settings and data stay. If the new version changes the tables, AURA first saves a backup next to
 the database.
 
+### Uninstall
+
+Quit AURA, then run this in the project folder:
+
+```bash
+./uninstall.sh
+```
+
+It moves the app and its settings to the Trash, and deletes what was built in the project folder. Your
+database stays where it is, and so does `server/config.yaml`.
+
 ## Development
 
 To work on the code, run the server and the pages separately, each in its own terminal. Quit the Mac
