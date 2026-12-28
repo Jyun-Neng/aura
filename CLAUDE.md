@@ -13,7 +13,7 @@
   created on first use. A relative path resolves from `server/`; `~/` is expanded.
 - Mac app: `./install.sh` checks the tools, installs the npm packages (`npm ci`), builds the pages and the app,
   and moves `Aura.app` to Applications. The server runs inside it on port 3000, so the API works the same
-  while it is open. Its settings are in `~/Library/Application Support/io.github.jyun-neng.aura/config.yaml`, not `server/config.yaml`.
+  while it is open. Its settings are in `~/Library/Application Support/com.jyunneng.aura/config.yaml`, not `server/config.yaml`.
   The app writes `database` there: it asks at the first start, and in the File menu (`desktop/src/database.rs`).
 - Personal rules: `CLAUDE.local.md` (gitignored; template: `CLAUDE.local.example.md`). Read it before logging or changing data; where it is more specific, it wins.
 - Backend: `cd server && cargo run` — serves on `http://127.0.0.1:3000`, or on the port in `AURA_PORT`,

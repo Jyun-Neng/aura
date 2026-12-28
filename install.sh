@@ -58,7 +58,7 @@ fi
 app="$apps/Aura.app"
 if [[ -e $app ]]; then
   id=$(plutil -extract CFBundleIdentifier raw "$app/Contents/Info.plist" 2>/dev/null) || true
-  if [[ $id != io.github.jyun-neng.aura ]]; then
+  if [[ $id != com.jyunneng.aura ]]; then
     echo "$app is a different app. Give another folder: ./install.sh ~/Applications" >&2
     exit 1
   fi

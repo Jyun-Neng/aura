@@ -92,7 +92,7 @@ Google Drive, and AURA uses it there without making a copy.
 - **`cargo run`**: copy `server/config.example.yaml` to `server/config.yaml`, which Git ignores, and
   set `database` to your file. To start fresh, create an empty file first, such as `touch ~/aura.db`.
 
-The app saves the location in `~/Library/Application Support/io.github.jyun-neng.aura/config.yaml`.
+The app saves the location in `~/Library/Application Support/com.jyunneng.aura/config.yaml`.
 If the file isn't there when AURA starts, it tells you instead of creating a new one. Don't open the
 same database on two computers at once. The [user guide](docs/user-guide.md) explains what to enter first.
 

@@ -10,7 +10,7 @@ fi
 cd "$(dirname "$0")"
 
 app="$apps/Aura.app"
-id=io.github.jyun-neng.aura
+id=com.jyunneng.aura
 settings="$HOME/Library/Application Support/$id"
 built=(client/node_modules client/dist client/.angular desktop/target desktop/gen server/target)
 
