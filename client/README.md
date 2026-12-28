@@ -22,7 +22,7 @@ The server calculates every figure, and the pages only display them:
 ## Development server
 
 ```bash
-npm install   # the first time
+npm ci        # the first time
 npm start     # = ng serve, http://localhost:4200
 ```
 
