@@ -11,8 +11,8 @@
   the server uses the example, which points at `server/example/sample.db`: a
   gitignored working copy of the committed sample `server/example/aura-example.db`,
   created on first use. A relative path resolves from `server/`; `~/` is expanded.
-- Mac app: `./desktop/build.sh` checks the tools, installs the npm packages (`npm ci`), and builds the pages
-  and `desktop/target/release/bundle/macos/Aura.app`. The server runs inside it on port 3000, so the API works the same
+- Mac app: `./install.sh` checks the tools, installs the npm packages (`npm ci`), builds the pages and the app,
+  and moves `Aura.app` to Applications. The server runs inside it on port 3000, so the API works the same
   while it is open. Its settings are in `~/Library/Application Support/io.github.jyun-neng.aura/config.yaml`, not `server/config.yaml`.
 - Personal rules: `CLAUDE.local.md` (gitignored; template: `CLAUDE.local.example.md`). Read it before logging or changing data; where it is more specific, it wins.
 - Backend: `cd server && cargo run` — serves on `http://127.0.0.1:3000`, or on the port in `AURA_PORT`,

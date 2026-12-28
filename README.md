@@ -60,7 +60,7 @@ git clone https://github.com/Jyun-Neng/aura.git
 cd aura
 ```
 
-Then [build the Mac app](#build-the-mac-app), or run AURA in a browser:
+Then [install the Mac app](#install-the-mac-app), or run AURA in a browser:
 
 1. Build the pages, the first time and after they change:
 
@@ -78,21 +78,21 @@ Then [build the Mac app](#build-the-mac-app), or run AURA in a browser:
 
 Without any configuration, AURA opens with sample data.
 
-### Build the Mac app
+### Install the Mac app
 
 On a Mac, AURA can also be an app of its own, without a terminal or a browser. From the project
 folder, run:
 
 ```bash
-./desktop/build.sh
+./install.sh
 ```
 
 The script tells you if a tool is missing, such as Apple's command line tools
-(`xcode-select --install`). Then it installs the packages and builds the pages, the server and the
-app. The first time takes a few minutes.
+(`xcode-select --install`). Then it installs the packages, builds the app and puts it in
+Applications. The first time takes a few minutes.
 
-Drag `desktop/target/release/bundle/macos/Aura.app` to Applications and open it. The server runs
-while the app is open, on the same port as `cargo run`, so only one of them can run at a time.
+Open AURA from Applications. The server runs while the app is open, on the same port as
+`cargo run`, so only one of them can run at a time.
 
 ### Use your own database
 
@@ -111,8 +111,8 @@ when it starts, after saving a backup next to the database.
 
 ### Update to a new version
 
-Run `git pull`, build the pages again as in step 1, and restart the server. For the Mac app, run
-`./desktop/build.sh` again, quit AURA, and replace the app in Applications. Your settings and data stay.
+Run `git pull`, build the pages again as in step 1, and restart the server. For the Mac app,
+quit AURA and run `./install.sh` again. Your settings and data stay.
 
 ## Development
 

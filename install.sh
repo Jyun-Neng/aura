@@ -1,7 +1,11 @@
 #!/bin/bash
-# Builds the Mac app: checks the tools, installs the packages, and builds the
-# pages, the server and the app. Run it again after the code changes.
+# Gets the Mac app ready: checks the tools, installs the packages, builds the
+# app and puts it in Applications, or in the folder given as an argument.
+# Run it again to update the app.
 set -euo pipefail
+apps=${1:-/Applications}
+mkdir -p "$apps"
+apps=$(cd "$apps" && pwd)
 cd "$(dirname "$0")"
 
 missing=0
@@ -45,18 +49,33 @@ if ((missing)); then
   exit 1
 fi
 
-app="$PWD/target/release/bundle/macos/Aura.app"
-if pgrep -f "$app/" >/dev/null; then
-  echo "AURA is open from the build folder. Quit it, then run this script again." >&2
+if pgrep -f "/Aura.app/Contents/MacOS/aura" >/dev/null; then
+  echo "AURA is open. Quit it, then run this script again." >&2
+  exit 1
+fi
+
+# Another app can have the same name.
+app="$apps/Aura.app"
+if [[ -e $app ]]; then
+  id=$(plutil -extract CFBundleIdentifier raw "$app/Contents/Info.plist" 2>/dev/null) || true
+  if [[ $id != io.github.jyun-neng.aura ]]; then
+    echo "$app is a different app. Give another folder: ./install.sh ~/Applications" >&2
+    exit 1
+  fi
+fi
+if [[ ! -w $apps ]]; then
+  echo "You can't add apps to $apps. Give another folder: ./install.sh ~/Applications" >&2
   exit 1
 fi
 
 echo "Installing the packages for the pages..."
-(cd ../client && npm ci --no-audit --no-fund)
+(cd client && npm ci --no-audit --no-fund)
 
 echo "Building the app. The first time takes a few minutes..."
-npx --yes @tauri-apps/cli@2 build
+(cd desktop && npx --yes @tauri-apps/cli@2 build)
+
+rm -rf "$app"
+mv desktop/target/release/bundle/macos/Aura.app "$app"
 
 echo
-echo "Done: $app"
-echo "Drag it to Applications, or try it with: open \"$app\""
+echo "AURA is ready: $app"
