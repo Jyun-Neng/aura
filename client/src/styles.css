@@ -1100,6 +1100,106 @@ a.chip {
   text-decoration: none;
 }
 
+/* Motion: plays when something first appears, not when its figures change.
+   Reduce Motion turns all of it off, below. */
+.waiting,
+.waiting * {
+  animation-play-state: paused !important;
+}
+/* Lists come in from top to bottom; --i is the row's place. Sideways, because
+   a shift down would give a table a scrollbar for a moment. */
+.enter:not(tr),
+tr.enter > *,
+.cascade > * {
+  animation: enter 0.4s cubic-bezier(0.2, 0.8, 0.3, 1) backwards;
+  animation-delay: var(--at);
+}
+.enter,
+.cascade > *,
+.stacks button,
+.line-months > span {
+  --at: calc(0.1s + min(var(--i, 0), 10) * 40ms);
+}
+.cascade > * {
+  --i: 5;
+}
+.cascade > :nth-child(1) {
+  --i: 0;
+}
+.cascade > :nth-child(2) {
+  --i: 1;
+}
+.cascade > :nth-child(3) {
+  --i: 2;
+}
+.cascade > :nth-child(4) {
+  --i: 3;
+}
+.cascade > :nth-child(5) {
+  --i: 4;
+}
+/* Bars grow from their start: to the left when they take away */
+.trend svg,
+.share,
+.bridge-row .fill,
+.line-bar i,
+.ranked i {
+  animation: draw-right 0.5s cubic-bezier(0.3, 0.7, 0.3, 1) var(--at, 0.1s) backwards;
+}
+.bridge-row .fill.back {
+  animation-name: draw-left;
+}
+.stack-bar,
+.line-months i {
+  animation: draw-up 0.5s cubic-bezier(0.3, 0.7, 0.3, 1) var(--at) backwards;
+}
+/* The picked month shows once the lines are there */
+.trend svg {
+  animation-duration: 0.8s;
+  animation-timing-function: cubic-bezier(0.45, 0.1, 0.4, 1);
+}
+.trend .marker-line,
+.trend .gap-label,
+.trend .dot {
+  animation: fade 0.2s 0.8s backwards;
+}
+@keyframes enter {
+  from {
+    opacity: 0;
+    transform: translateX(-14px);
+  }
+}
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes draw-right {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+@keyframes draw-left {
+  from {
+    clip-path: inset(0 0 0 100%);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+/* Past the edges, because the income line is wider than its bar */
+@keyframes draw-up {
+  from {
+    clip-path: inset(100% -8px 0);
+  }
+  to {
+    clip-path: inset(-8px -8px 0);
+  }
+}
+
 /* Loading */
 .skeleton {
   height: 14px;

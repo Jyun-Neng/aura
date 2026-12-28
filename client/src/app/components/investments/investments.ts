@@ -5,10 +5,11 @@ import { Currency } from '../../services/finance.service';
 import { Forms } from '../../services/forms';
 import { Investments } from '../../services/pages';
 import { Store } from '../../services/store';
+import { RevealDirective } from '../reveal';
 
 @Component({
   selector: 'app-investments',
-  imports: [RouterLink],
+  imports: [RouterLink, RevealDirective],
   templateUrl: './investments.html',
 })
 export class InvestmentsComponent {

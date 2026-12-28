@@ -160,13 +160,14 @@
       </p>
     } @else {
       <div class="bridge">
-        @for (row of bridge(); track row.label) {
+        @for (row of bridge(); track row.label; let i = $index) {
           <ng-template #cells>
             <span>{{ row.label }}{{ row.opens ? ' →' : '' }}</span>
             <span class="track">
               <i class="zero" [style.left.%]="row.zero"></i>
               <i
                 class="fill"
+                [class.back]="row.value < 0"
                 [style.left.%]="row.left"
                 [style.width.%]="row.width"
                 [style.background]="row.color"
@@ -176,7 +177,8 @@
           </ng-template>
           @if (row.opens) {
             <a
-              class="bridge-row opens"
+              class="bridge-row opens enter"
+              [style.--i]="i"
               routerLink="/spending"
               [queryParams]="wholeYear() ? { year: year().year } : { month: point().month }"
               [attr.aria-label]="
@@ -190,7 +192,7 @@
               <ng-container [ngTemplateOutlet]="cells" />
             </a>
           } @else {
-            <div class="bridge-row" [class.total]="row.kind === 'total'">
+            <div class="bridge-row enter" [style.--i]="i" [class.total]="row.kind === 'total'">
               <ng-container [ngTemplateOutlet]="cells" />
             </div>
           }
@@ -220,7 +222,7 @@
           </thead>
           <tbody>
             @for (row of split().rows; track row.name; let i = $index) {
-              <tr>
+              <tr class="enter" [style.--i]="i">
                 <th scope="row" [class.sub]="i > 1" [class.lead]="i < 2">
                   @if (row.color) {
                     <i class="swatch inline" [style.background]="row.color"></i>
@@ -259,7 +261,7 @@
         }
       </div>
       @for (source of passive().sources; track source.name) {
-        <div class="row">
+        <div class="row enter" [style.--i]="$index">
           <i class="swatch" [style.background]="source.color"></i>
           <span class="grow">{{ source.name }}</span>
           <b>{{ store.money(source.value) }}</b>

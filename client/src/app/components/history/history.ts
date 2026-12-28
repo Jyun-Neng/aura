@@ -5,11 +5,12 @@ import { Found, HistoryMonth } from '../../services/pages';
 import { Store } from '../../services/store';
 import { HistoryRowComponent } from './history-row';
 import { OpenedMonthComponent } from './opened-month';
+import { RevealDirective } from '../reveal';
 
 /** Looking back, month by month. Nothing is changed here. */
 @Component({
   selector: 'app-history',
-  imports: [RouterLink, HistoryRowComponent, OpenedMonthComponent],
+  imports: [RouterLink, HistoryRowComponent, OpenedMonthComponent, RevealDirective],
   templateUrl: './history.html',
 })
 export class HistoryComponent {

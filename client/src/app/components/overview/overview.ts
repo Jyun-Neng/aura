@@ -4,12 +4,13 @@ import { RouterLink } from '@angular/router';
 import * as model from '../../services/model';
 import { Overview, Range } from '../../services/pages';
 import { Store } from '../../services/store';
+import { RevealDirective } from '../reveal';
 
 const CHART_HEIGHT = 220;
 
 @Component({
   selector: 'app-overview',
-  imports: [NgTemplateOutlet, RouterLink],
+  imports: [NgTemplateOutlet, RouterLink, RevealDirective],
   templateUrl: './overview.html',
 })
 export class OverviewComponent {
