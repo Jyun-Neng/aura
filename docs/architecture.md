@@ -43,6 +43,9 @@ and the sample database are packed inside the app, and its `config.yaml` is outs
 doesn't replace it. `install.sh` builds it all, with Tauri's command from npm, and puts the app in
 Applications.
 
+`desktop/src/database.rs` asks which database to use, at the first start and in the File menu. It
+checks the file, writes its location to `config.yaml`, and starts the app again.
+
 The window has no title bar, and the glass fills it. `desktop/src/title-bar.js` leaves room for the
 window buttons and adds the strip at the top that moves the window. That strip is all the pages may
 use of Tauri. Everything else goes through the API, so the pages work the same in a browser.

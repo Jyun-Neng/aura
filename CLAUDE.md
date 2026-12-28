@@ -14,6 +14,7 @@
 - Mac app: `./install.sh` checks the tools, installs the npm packages (`npm ci`), builds the pages and the app,
   and moves `Aura.app` to Applications. The server runs inside it on port 3000, so the API works the same
   while it is open. Its settings are in `~/Library/Application Support/io.github.jyun-neng.aura/config.yaml`, not `server/config.yaml`.
+  The app writes `database` there: it asks at the first start, and in the File menu (`desktop/src/database.rs`).
 - Personal rules: `CLAUDE.local.md` (gitignored; template: `CLAUDE.local.example.md`). Read it before logging or changing data; where it is more specific, it wins.
 - Backend: `cd server && cargo run` — serves on `http://127.0.0.1:3000`, or on the port in `AURA_PORT`,
   runs the files in `server/migrations/` that the database hasn't had yet. Before it does, it saves a

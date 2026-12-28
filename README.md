@@ -53,8 +53,7 @@ Net worth excludes the value of a home and its mortgage. Other loans are subtrac
 This is for using AURA. To change its code, see [Development](#development).
 
 You need [Rust](https://rustup.rs) 1.93 or newer and [Node.js](https://nodejs.org) 22 (22.12 or newer)
-or 24 and newer. Windows isn't supported. AURA opens with sample data until you
-[use your own database](#use-your-own-database).
+or 24 and newer. Windows isn't supported.
 
 ### On a Mac
 
@@ -68,7 +67,8 @@ The script tells you if a tool is missing, such as Apple's command line tools
 (`xcode-select --install`). Then it installs the packages, builds the app and puts it in
 Applications. The first time takes a few minutes.
 
-Open AURA from Applications. It needs no terminal or browser.
+Open AURA from Applications. The first time, it asks whether to start with an empty database, open one
+you already have, or show the sample data.
 
 ### On Linux, or in a browser
 
@@ -79,19 +79,22 @@ cd aura
 cd server && cargo run
 ```
 
-Keep it running, and open <http://localhost:3000>.
+Keep it running, and open <http://localhost:3000>. It shows sample data until you
+[use your own database](#use-your-own-database).
 
 ### Use your own database
 
-Set `database` to your SQLite file, in the settings of the way you start AURA:
+AURA keeps everything in one SQLite file. You choose where it is, such as a folder that syncs with
+Google Drive, and AURA uses it there without making a copy.
 
-- **`cargo run`**: copy `server/config.example.yaml` to `server/config.yaml`, and edit that.
-  Git ignores it.
-- **Mac app**: edit `~/Library/Application Support/io.github.jyun-neng.aura/config.yaml`. The app
-  creates it the first time it opens. Open the app again after a change.
+- **Mac app**: choose **New Database…** or **Open Database…** in the File menu. **Use Sample Data**
+  switches to the sample, and leaves your file as it is.
+- **`cargo run`**: copy `server/config.example.yaml` to `server/config.yaml`, which Git ignores, and
+  set `database` to your file. To start fresh, create an empty file first, such as `touch ~/aura.db`.
 
-To start fresh, create an empty file first, such as `touch ~/aura.db`. AURA won't
-start if the file is missing. The [user guide](docs/user-guide.md) explains what to enter first.
+The app saves the location in `~/Library/Application Support/io.github.jyun-neng.aura/config.yaml`.
+If the file isn't there when AURA starts, it tells you instead of creating a new one. Don't open the
+same database on two computers at once. The [user guide](docs/user-guide.md) explains what to enter first.
 
 ### Update to a new version
 

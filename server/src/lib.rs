@@ -27,6 +27,7 @@ mod pricing;
 mod validate;
 
 use config::Config;
+pub use db::check as check_database;
 use db::{Database, Db};
 use handlers::*;
 

@@ -1,7 +1,8 @@
 # AURA's settings. The server reads config.yaml in the folder it runs from:
 # server/ for `cargo run`, ~/Library/Application Support/io.github.jyun-neng.aura/
 # for the Mac app. In server/, copy this file to config.yaml (gitignored) and
-# edit that copy. The Mac app makes its own copy the first time it opens.
+# edit that copy. The Mac app writes its own copy when you choose a
+# database.
 
 # Where the SQLite database lives. A relative path resolves from the folder of
 # config.yaml; ~/ is your home folder. AURA refuses to start if the file is

@@ -6,7 +6,7 @@ pub const EXAMPLE_CONFIG_FILE: &str = "config.example.yaml";
 // makes of it on first use, so running on sample data never modifies the
 // committed file.
 const SAMPLE_TEMPLATE: &str = "example/aura-example.db";
-const SAMPLE_DATABASE: &str = "example/sample.db";
+pub const SAMPLE_DATABASE: &str = "example/sample.db";
 
 #[derive(serde::Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -57,9 +57,51 @@ pub fn load(folder: &Path, examples: &Path) -> Result<Config, String> {
     Ok(Config { database: path })
 }
 
+/// Writes config.yaml in `folder` with this database, and leaves the rest of the
+/// file as it is. A new one starts as a copy of the example in `examples`.
+pub fn save(folder: &Path, examples: &Path, database: &Path) -> Result<(), String> {
+    let config_path = folder.join(CONFIG_FILE);
+    let old = std::fs::read_to_string(&config_path)
+        .or_else(|_| std::fs::read_to_string(examples.join(EXAMPLE_CONFIG_FILE)))
+        .map_err(|e| format!("Can't read {EXAMPLE_CONFIG_FILE}: {e}"))?;
+    let database = database.to_str().ok_or("The path isn't valid text")?;
+    // Quoted as in JSON, which YAML also reads.
+    let line = format!("database: {}", serde_json::json!(database));
+    let mut lines: Vec<&str> = old
+        .lines()
+        .filter(|l| !l.starts_with("database:"))
+        .collect();
+    lines.push(&line);
+    std::fs::create_dir_all(folder)
+        .and_then(|()| std::fs::write(&config_path, lines.join("\n") + "\n"))
+        .map_err(|e| format!("Can't write {}: {}", config_path.display(), e))
+}
+
 fn expand_home(path: &str) -> PathBuf {
     match (path.strip_prefix("~/"), std::env::var_os("HOME")) {
         (Some(rest), Some(home)) => PathBuf::from(home).join(rest),
         _ => PathBuf::from(path),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn saves_another_database_and_keeps_the_comments() {
+        let here = Path::new(env!("CARGO_MANIFEST_DIR"));
+        let folder = std::env::temp_dir().join(format!("aura-{}", uuid::Uuid::new_v4()));
+        let mine = folder.join("記帳 \"2026\": #1.db");
+        for database in [Path::new(SAMPLE_DATABASE), &mine] {
+            save(&folder, here, database).unwrap();
+            std::fs::write(&mine, "").unwrap();
+            let config = load(&folder, here).unwrap();
+            assert_eq!(config.database, folder.join(database));
+        }
+        let text = std::fs::read_to_string(folder.join(CONFIG_FILE)).unwrap();
+        assert!(text.starts_with("# AURA's settings"));
+        assert_eq!(text.matches("\ndatabase:").count(), 1);
+        std::fs::remove_dir_all(folder).unwrap();
     }
 }

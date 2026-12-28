@@ -3,7 +3,8 @@
 AURA works in months. During the month, everything is entered in **Month close**. An **Update**
 sends it to the other tabs, and a **Close** locks the month and moves on to the next one.
 
-To try this without your own data, start AURA without changing any settings: it opens with sample data.
+To try this without your own data, choose **Use Sample Data** when the Mac app first opens, or later in
+its File menu. In a browser, AURA shows the sample until you set up a database.
 
 ## Set up your own data
 
@@ -106,7 +107,9 @@ in. AURA won't save a month with a guess in it.
 **"Can't listen on 127.0.0.1:3000".** AURA is already running, or another program uses the port. To
 use another one, start it with `AURA_PORT=3001 cargo run`. The Mac app always uses 3000.
 
-**"Database not found".** Check the path in `config.yaml` ([where it is](../README.md#use-your-own-database)). AURA never creates your database
+**"Database not found".** The file was moved, or its folder isn't available yet, such as Google Drive
+before it has started. In the Mac app, choose **Open Database…** if it was moved, or **Quit** and try
+again later. With `cargo run`, check the path in `server/config.yaml`. AURA never creates your database
 by itself, so that a missing folder doesn't look like an empty one.
 
 **"Restart Aura to finish the update".** The pages are newer than the running server. Stop it with
