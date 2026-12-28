@@ -167,6 +167,8 @@ describe('Month close', () => {
   let server: FakeServer;
 
   beforeEach(() => {
+    // Node 25 has a localStorage of its own, which doesn't work without a file.
+    vi.stubGlobal('localStorage', sessionStorage);
     localStorage.clear();
     server = new FakeServer();
   });
