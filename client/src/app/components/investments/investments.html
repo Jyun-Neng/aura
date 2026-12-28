@@ -66,8 +66,8 @@
               </tr>
             </thead>
             <tbody>
-              @for (h of section.holdings; track h.ticker) {
-                <tr>
+              @for (h of section.holdings; track h.ticker; let i = $index) {
+                <tr class="enter" [style.--i]="i">
                   <th scope="row">
                     @if (h.items.length) {
                       <button
@@ -112,7 +112,7 @@
                 </tr>
                 @if (isOpen(h)) {
                   @for (item of h.items; track $index) {
-                    <tr class="item">
+                    <tr class="item enter" [style.--i]="$index">
                       <th scope="row">{{ item.date ?? 'Owned before Aura' }}</th>
                       <td class="right">{{ units(item.shares) }}</td>
                       <td></td>
@@ -184,7 +184,7 @@
         </thead>
         <tbody>
           @for (item of p.earned; track item.label) {
-            <tr [class.lead]="$last">
+            <tr class="enter" [style.--i]="$index" [class.lead]="$last">
               <th scope="row">{{ item.label }}</th>
               @if (item.usd === null && item.twd === null) {
                 <td colspan="2" class="right quiet">Not recorded yet</td>
@@ -206,7 +206,7 @@
     </div>
     <div>
       @for (vest of p.vests; track vest.id) {
-        <div class="list-row">
+        <div class="list-row enter" [style.--i]="$index">
           <span class="quiet day">{{ vest.date.slice(5) }}</span>
           <span class="grow">{{ vest.ticker }}, {{ units(vest.shares) }} units</span>
           <span>{{ store.exact(vest.amount, vest.currency) }}</span>

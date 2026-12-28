@@ -30,6 +30,7 @@
       @for (bar of bars(); track bar.month) {
         <button
           type="button"
+          [style.--i]="$index"
           [class.on]="bar.month === month()"
           [class.so-far]="store.isOpen(bar.month)"
           [attr.aria-pressed]="bar.month === month()"
@@ -83,7 +84,7 @@
       </div>
       <div>
         @for (line of flexible().lines; track line.name) {
-          <div class="line">
+          <div class="line enter" [style.--i]="$index">
             <button
               type="button"
               class="line-head"
@@ -100,7 +101,12 @@
               @if (line.bars.length) {
                 <div class="line-months" role="list" [attr.aria-label]="line.name + ' by month'">
                   @for (bar of line.bars; track bar.month) {
-                    <span role="listitem" [title]="bar.title" [attr.aria-label]="bar.title">
+                    <span
+                      role="listitem"
+                      [style.--i]="$index"
+                      [title]="bar.title"
+                      [attr.aria-label]="bar.title"
+                    >
                       <i [style.height.px]="bar.height" [class.on]="bar.month === month()"></i
                       >{{ monthName(bar.month, 'short') }}
                     </span>
@@ -110,7 +116,7 @@
               @if (line.smaller.length) {
                 <div class="line-smaller">
                   @for (item of line.smaller; track item.name) {
-                    <div class="row between">
+                    <div class="row between enter" [style.--i]="$index">
                       <span>{{ item.name }}</span><span>{{ store.money(item.total) }}</span>
                     </div>
                   }
@@ -127,7 +133,7 @@
     <h2>Trips and projects in {{ p.year }}</h2>
     <div>
       @for (item of tags(); track item.tag) {
-        <div class="line">
+        <div class="line enter" [style.--i]="$index">
           <button
             type="button"
             class="tag-head"
@@ -147,7 +153,7 @@
           @if (openedTag() === item.tag) {
             <div class="line-smaller">
               @for (part of item.items; track part.name) {
-                <div class="ranked">
+                <div class="ranked enter" [style.--i]="$index">
                   <span>{{ part.name }}</span>
                   <span><i [style.width.%]="part.width" [style.background]="item.color"></i></span>
                   <span class="right">{{ store.money(part.value) }}</span>
@@ -172,7 +178,7 @@
       </div>
       <p class="quiet">Kept apart so they don't hide your normal month. Tagged ones are above.</p>
       @for (item of oneOffs().items; track item.name) {
-        <div class="ranked">
+        <div class="ranked enter" [style.--i]="$index">
           <span>{{ item.name }}</span>
           <span><i [style.width.%]="item.width" style="background: #cba6f7"></i></span>
           <span class="right">{{ store.money(item.value) }}</span>

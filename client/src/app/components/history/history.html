@@ -53,7 +53,8 @@
         @for (m of group.months; track m.month) {
           <button
             type="button"
-            class="month-row"
+            class="month-row enter"
+            [style.--i]="$index"
             [attr.aria-expanded]="isOpen(m.month)"
             (click)="toggle(m.month)"
           >

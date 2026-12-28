@@ -2,9 +2,11 @@ import { Component, computed, inject, input, linkedSignal, signal } from '@angul
 import * as model from '../../services/model';
 import { Ranked, Spending } from '../../services/pages';
 import { Store } from '../../services/store';
+import { RevealDirective } from '../reveal';
 
 @Component({
   selector: 'app-spending',
+  imports: [RevealDirective],
   templateUrl: './spending.html',
 })
 export class SpendingComponent {

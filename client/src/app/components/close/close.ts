@@ -6,10 +6,18 @@ import { ClosePage } from './close-page';
 import { PaycheckComponent } from './paycheck';
 import { ReviewComponent } from './review';
 import { TradesComponent } from './trades';
+import { RevealDirective } from '../reveal';
 
 @Component({
   selector: 'app-close',
-  imports: [PaycheckComponent, CardsComponent, TradesComponent, BanksComponent, ReviewComponent],
+  imports: [
+    PaycheckComponent,
+    CardsComponent,
+    TradesComponent,
+    BanksComponent,
+    ReviewComponent,
+    RevealDirective,
+  ],
   templateUrl: './close.html',
   providers: [ClosePage],
 })
