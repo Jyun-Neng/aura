@@ -202,7 +202,8 @@ impl Database {
         let pool = SqlitePool::connect_with(options).await?;
 
         let waiting = upgrades_waiting(&pool).await?;
-        if !waiting.is_empty() {
+        // A new file is empty: there is nothing to back up.
+        if !waiting.is_empty() && std::fs::metadata(path)?.len() > 0 {
             let stem = path.file_stem().unwrap_or_default().to_string_lossy();
             let backup = path.with_file_name(format!(
                 "{}-backup-{}.db",
@@ -240,6 +241,39 @@ impl Database {
         let live = RwLock::default();
         Ok(Self { pool, live })
     }
+}
+
+/// Whether Aura can use this file: its own database, or an empty one. Changes
+/// nothing in it.
+pub async fn check(path: &Path) -> Result<(), String> {
+    let not_aura = |e: Box<dyn std::error::Error>| format!("{}: {e}", path.display());
+    let options = SqliteConnectOptions::new().filename(path).read_only(true);
+    let pool = SqlitePool::connect_with(options)
+        .await
+        .map_err(|e| not_aura(e.into()))?;
+    let result = check_tables(&pool).await.map_err(not_aura);
+    pool.close().await;
+    result
+}
+
+async fn check_tables(pool: &SqlitePool) -> Result<(), Box<dyn std::error::Error>> {
+    upgrades_waiting(pool).await?;
+    let tables: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM sqlite_master WHERE type = 'table'")
+        .fetch_one(pool)
+        .await?;
+    if tables == 0 {
+        return Ok(());
+    }
+    if !has_table(pool, "_sqlx_migrations").await? || !has_table(pool, "cash_flow").await? {
+        return Err("this isn't a database of Aura".into());
+    }
+    let newest: i64 = sqlx::query_scalar("SELECT MAX(version) FROM _sqlx_migrations")
+        .fetch_one(pool)
+        .await?;
+    if !MIGRATOR.version_exists(newest) {
+        return Err("this database is from a newer version of Aura: update Aura first".into());
+    }
+    Ok(())
 }
 
 /// The numbers of the files in migrations/ that haven't run on this database yet.
@@ -356,6 +390,28 @@ mod tests {
         assert!(Database::init(&path).await.is_err());
         assert!(!has_table(&old, "loans").await.unwrap());
         old.close().await;
+        std::fs::remove_dir_all(path.parent().unwrap()).unwrap();
+    }
+
+    #[tokio::test]
+    async fn accepts_only_its_own_databases() {
+        let (path, pool) = file_with(&[]).await;
+        assert!(check(&path).await.is_ok()); // empty
+        MIGRATOR.run(&pool).await.unwrap();
+        assert!(check(&path).await.is_ok());
+        sqlx::raw_sql("UPDATE _sqlx_migrations SET version = 9999 WHERE version = 1")
+            .execute(&pool)
+            .await
+            .unwrap();
+        assert!(check(&path).await.unwrap_err().contains("newer version"));
+        pool.close().await;
+        std::fs::write(&path, "This is a text file, not a database. ".repeat(50)).unwrap();
+        assert!(check(&path).await.is_err());
+        std::fs::remove_dir_all(path.parent().unwrap()).unwrap();
+
+        let (path, other) = file_with(&["CREATE TABLE songs (name TEXT)"]).await;
+        assert!(check(&path).await.unwrap_err().contains("isn't a database"));
+        other.close().await;
         std::fs::remove_dir_all(path.parent().unwrap()).unwrap();
     }
 

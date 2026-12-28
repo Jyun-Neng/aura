@@ -50,49 +50,108 @@ Net worth excludes the value of a home and its mortgage. Other loans are subtrac
 
 ## Getting started
 
-You need [Rust](https://rustup.rs) 1.86 or newer and [Node.js](https://nodejs.org) 22 (22.12 or newer) or 24.
-Windows isn't supported.
+This is for using AURA. To change its code, see [Development](#development).
 
-1. Build the pages, the first time and after they change:
+You need [Rust](https://rustup.rs) 1.93 or newer and [Node.js](https://nodejs.org) 22 (22.12 or newer)
+or 24 and newer. Windows isn't supported.
 
-   ```bash
-   cd client && npm install && npm run build
-   ```
+### On a Mac
 
-2. From the project folder, start the server and keep it running:
+```bash
+git clone https://github.com/Jyun-Neng/aura.git
+cd aura
+./install.sh
+```
+
+The script tells you if a tool is missing, such as Apple's command line tools
+(`xcode-select --install`). Then it installs the packages, builds the app and puts it in
+Applications. The first time takes a few minutes.
+
+Open AURA from Applications. The first time, it asks you to create a new database or open one you
+already have.
+
+### On Linux, or in a browser
+
+```bash
+git clone https://github.com/Jyun-Neng/aura.git
+cd aura
+(cd client && npm ci && npm run build)
+cd server && cargo run
+```
+
+Keep it running, and open <http://localhost:3000>. It shows sample data until you
+[use your own database](#use-your-own-database).
+
+### Use your own database
+
+AURA keeps everything in one SQLite file. You choose where it is, such as a folder that syncs with
+Google Drive, and AURA uses it there without making a copy.
+
+- **Mac app**: choose **New Database…** or **Open Database…** when it first opens, or later in
+  the File menu.
+- **`cargo run`**: copy `server/config.example.yaml` to `server/config.yaml`, which Git ignores, and
+  set `database` to your file. To start fresh, create an empty file first, such as `touch ~/aura.db`.
+
+The app saves the location in `~/Library/Application Support/com.jyunneng.aura/config.yaml`.
+If the file isn't there when AURA starts, it tells you instead of creating a new one. Don't open the
+same database on two computers at once. The [user guide](docs/user-guide.md) explains what to enter first.
+
+### Update to a new version
+
+- **Mac app**: quit AURA, then run `git pull` and `./install.sh`.
+- **Browser**: stop the server, then run `git pull` and the last two commands above again.
+
+Your settings and data stay. If the new version changes the tables, AURA first saves a backup next to
+the database.
+
+### Uninstall
+
+Quit AURA, then run this in the project folder:
+
+```bash
+./uninstall.sh
+```
+
+It moves the app and its settings to the Trash, and deletes what was built in the project folder. Your
+database stays where it is, and so does `server/config.yaml`.
+
+## Development
+
+To work on the code, run the server and the pages separately, each in its own terminal. Quit the Mac
+app first, because it uses the same port.
+
+1. Start the server, which is also the API, on port 3000. After a change in `server/`, stop it with
+   Ctrl+C and run it again:
 
    ```bash
    cd server && cargo run
    ```
 
-3. Open <http://localhost:3000>.
+2. Start the pages. A change in `client/` shows at once:
 
-Without any configuration, AURA opens with sample data.
+   ```bash
+   cd client && npm ci && npm start
+   ```
 
-### Use your own database
+3. Open <http://localhost:4200>. Port 3000 shows the pages of the last `npm run build` instead.
 
-Copy `server/config.example.yaml` to `server/config.yaml` and set `database` to your SQLite
-file. To start fresh, create an empty file first, such as `touch ~/aura.db`. The server won't
-start if the file is missing. Git ignores `config.yaml`. The [user guide](docs/user-guide.md)
-explains what to enter first.
+This uses the sample data, even if the Mac app has your own, unless you create `server/config.yaml`.
 
-Changes to the tables are numbered files in `server/migrations/`. The server applies new ones
-when it starts, after saving a backup next to the database.
+To try a change in the Mac app without installing it, stop the server, then run
+`(cd client && npm run build)` and `cd desktop && cargo run`. This uses the settings of `server/`
+too, not those of the installed app.
 
-### Update to a new version
+The server calculates every figure (`server/src/pages/`), and the browser only displays them. A change
+to the tables is a new numbered file in `server/migrations/`. The
+[architecture page](docs/architecture.md) shows where everything is.
 
-Run `git pull`, build the pages again as in step 1, and restart the server.
+Before you commit, run the checks in the folder that you changed:
 
-## Development
-
-Run `npm start` in `client/` for live reload at <http://localhost:4200>, with the server
-running too. The server calculates every figure (`server/src/pages/`), and the browser only
-displays them.
-
-| | Checks |
+| Folder | Checks |
 |---|---|
-| Server | `cargo fmt && cargo clippy --all-targets && cargo test && cargo build` |
-| Client | `npx ng build`, `npx ng test --watch=false`, `npx prettier --write <file>` |
+| `server/` | `cargo fmt && cargo clippy --all-targets && cargo test && cargo build` |
+| `client/` | `npx ng build`, `npx ng test --watch=false`, `npx prettier --write <file>` |
+| `desktop/` | `cargo fmt && cargo clippy`, after the pages are built |
 
 ## Exchange rates and prices
 
