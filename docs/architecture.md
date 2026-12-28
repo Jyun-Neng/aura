@@ -40,7 +40,7 @@ rate. They contain the tickers you hold, but no amounts.
 `desktop/` is a small [Tauri](https://tauri.app) program. It uses `server/` as a library, starts it
 on port 3000 and shows `http://localhost:3000` in a window. Closing the window stops both. The pages
 and the sample database are packed inside the app, and its `config.yaml` is outside, so a new build
-doesn't replace it.
+doesn't replace it. `desktop/build.sh` builds it all, with Tauri's command from npm.
 
 The window has no title bar, and the glass fills it. `desktop/src/title-bar.js` leaves room for the
 window buttons and adds the strip at the top that moves the window. That strip is all the pages may
