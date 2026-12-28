@@ -322,5 +322,5 @@ field, an added/removed category, a changed run/check command, or a change to th
 snapshot procedure — update this file in the same change. Run/check commands and the
 feature set are also documented in `README.md` for human readers; this file never
 reads from it, but if your change affects what's written there, update `README.md`
-too, in the same change. The tables are documented for human readers in `docs/database.md`: update it with every migration. A stale doc is worse than no doc, since it actively misleads
+too, in the same change. The tables are documented for human readers in `docs/database.md`: update it with every migration. `docs/user-guide.md` describes how the app is used and what its figures mean, and `docs/architecture.md` how it is built: update them when a change makes them wrong. A stale doc is worse than no doc, since it actively misleads
 whoever (or whatever) reads it next instead of just leaving them to check the source.

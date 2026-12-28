@@ -40,9 +40,18 @@ Month close, Spending and Investments. All screenshots show the sample data.
 
 Net worth excludes the value of a home and its mortgage. Other loans are subtracted.
 
+## Documentation
+
+- [User guide](docs/user-guide.md): set up your data, enter and close a month, and how the figures
+  are calculated
+- [Architecture](docs/architecture.md): how the app is built, and where to change it
+- [Database](docs/database.md): the tables, and how data moves between them
+- [API reference](CLAUDE.md#api-reference): every address and request body
+
 ## Getting started
 
-You need [Rust](https://rustup.rs) and [Node.js](https://nodejs.org). Windows isn't supported.
+You need [Rust](https://rustup.rs) 1.86 or newer and [Node.js](https://nodejs.org) 22 (22.12 or newer) or 24.
+Windows isn't supported.
 
 1. Build the pages, the first time and after they change:
 
@@ -64,11 +73,15 @@ Without any configuration, AURA opens with sample data.
 
 Copy `server/config.example.yaml` to `server/config.yaml` and set `database` to your SQLite
 file. To start fresh, create an empty file first, such as `touch ~/aura.db`. The server won't
-start if the file is missing. Git ignores `config.yaml`.
+start if the file is missing. Git ignores `config.yaml`. The [user guide](docs/user-guide.md)
+explains what to enter first.
 
 Changes to the tables are numbered files in `server/migrations/`. The server applies new ones
-when it starts, after saving a backup next to the database. See [Database](docs/database.md) for
-the tables and how data moves between them.
+when it starts, after saving a backup next to the database.
+
+### Update to a new version
+
+Run `git pull`, build the pages again as in step 1, and restart the server.
 
 ## Development
 
