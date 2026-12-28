@@ -38,13 +38,18 @@ fn open(app: &App) -> Result<(), Box<dyn Error>> {
 
     let address: Url = format!("http://localhost:{PORT}").parse()?;
     let origin = address.origin();
-    WebviewWindowBuilder::new(app, "main", WebviewUrl::External(address))
+    let window = WebviewWindowBuilder::new(app, "main", WebviewUrl::External(address))
         .title("Aura")
         .inner_size(1360.0, 900.0)
         .min_inner_size(400.0, 600.0)
         // The window has no address bar, so it never leaves Aura.
         .on_navigation(move |url| url.origin() == origin)
-        .build()?;
+        .initialization_script(include_str!("title-bar.js"));
+    #[cfg(target_os = "macos")]
+    let window = window
+        .title_bar_style(tauri::TitleBarStyle::Overlay)
+        .hidden_title(true);
+    window.build()?;
     Ok(())
 }
 
