@@ -66,6 +66,38 @@ async fn a_month_stays_until_it_is_closed() {
 }
 
 #[tokio::test]
+async fn the_first_month_can_be_closed_late() {
+    let db = new_db().await;
+    run(&db.pool, "DELETE FROM historical_assets").await;
+    let closing = async |today: &str| on(&db, today).await.closing();
+    // Nothing entered yet: the current month, whichever it is.
+    assert_eq!(closing("2026-12-25").await, "2026-12");
+    assert_eq!(closing("2027-01-02").await, "2027-01");
+    // An item is enough for its month to stay, but not one of a later month.
+    add(&db, "1", "2027-02-01", 1.0, "tag = NULL").await;
+    assert_eq!(closing("2026-12-25").await, "2026-12");
+    add(&db, "2", "2026-12-05", 1.0, "tag = NULL").await;
+    let now = on(&db, "2027-01-02").await.page(()).now;
+    assert_eq!((now.closing.as_str(), now.closing_over), ("2026-12", true));
+    // Once a month is updated, an older item doesn't move it back.
+    run(
+        &db.pool,
+        "INSERT INTO historical_assets (month, bank_usd, bank_twd, market_value_usd,
+            market_value_twd, cost_basis_usd, cost_basis_twd, usd_twd_rate, updated_at)
+         VALUES ('2026-12', 0, 1000, 0, 0, 0, 0, 30, '2026-12-28T10:00:00')",
+    )
+    .await;
+    add(&db, "3", "2026-11-05", 1.0, "tag = NULL").await;
+    assert_eq!(closing("2027-01-02").await, "2026-12");
+    run(
+        &db.pool,
+        "UPDATE historical_assets SET closed_at = '2027-01-02T10:00:00'",
+    )
+    .await;
+    assert_eq!(closing("2027-01-02").await, "2027-01");
+}
+
+#[tokio::test]
 async fn the_other_tabs_wait_for_an_update() {
     let db = new_db().await;
     add(&db, "1", "2026-12-05", 100.0, "tag = NULL").await;

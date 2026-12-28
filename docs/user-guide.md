@@ -16,12 +16,8 @@ Start with an empty database, as described in the [README](../README.md#use-your
 4. **Month close > Review and update > Add a loan**: a personal loan, in TWD. Leave out a mortgage.
    AURA counts neither the home nor its mortgage.
 
-AURA starts with the current month, and past months can't be added. From the second month on, it
-can also explain what changed.
-
-> **Close your first month on its last day.** If the next month begins first, Month close moves on
-> without it. See [Troubleshooting](#troubleshooting) if that happened. Later months can be closed
-> late.
+AURA starts with the current month. Once it has an entry, Month close stays on it until you close it,
+even after the month ends. From the second month on, AURA can also explain what changed.
 
 ## Enter a month
 
@@ -106,16 +102,6 @@ Imported shares raise net worth, but don't count as growth.
 
 **A price or the exchange rate is missing.** Choose **Try again** in Review and update, or type it
 in. AURA won't save a month with a guess in it.
-
-**The first month wasn't closed in time.** Before you update the new month, close the old one with
-this command, with the month filled in. It uses today's prices and the balances AURA has now, and
-can't be undone.
-
-```bash
-curl -X POST http://localhost:3000/api/snapshots \
-  -H 'Content-Type: application/json' \
-  -d '{"month": "2026-12", "close": true}'
-```
 
 **"Can't listen on 127.0.0.1:3000".** AURA is already running, or another program uses the port. To
 use another one, start it with `AURA_PORT=3001 cargo run`.

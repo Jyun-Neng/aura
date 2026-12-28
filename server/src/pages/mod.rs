@@ -39,7 +39,7 @@ pub struct Page<T> {
 #[derive(serde::Serialize)]
 struct Now {
     today: String,
-    /// The month Month close is on: the one after the newest closed month.
+    /// The month Month close is on: see `Book::closing`.
     closing: String,
     /// Today, or the nearest day of that month: the date a new item starts with.
     closing_day: String,
@@ -240,11 +240,19 @@ impl Book {
         self.latest_closed().is_none_or(|closed| month > closed)
     }
 
+    /// The month after the newest closed one. Before the first close it is the
+    /// first month with an update, or else with an item, so a month that ended
+    /// can still be closed. A new user starts with the current month.
     fn closing(&self) -> String {
-        match self.latest_closed() {
-            Some(closed) => next_month(closed),
-            None => month_of(&self.today).to_string(),
+        if let Some(closed) = self.latest_closed() {
+            return next_month(closed);
         }
+        let current = month_of(&self.today);
+        let first = match self.months.first() {
+            Some(m) => Some(m.month.as_str()),
+            None => self.all.iter().map(Item::month).min(),
+        };
+        first.map_or(current, |m| m.min(current)).to_string()
     }
 
     fn saved(&self, month: &str) -> Option<&HistoricalAsset> {
