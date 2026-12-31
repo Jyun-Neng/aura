@@ -62,7 +62,7 @@ Every item has one home. `step` says which step of Month close a `cash_flow` row
 
 Everything from investments is in `trades` instead: buys, sales, vests, option premiums, dividends and fund payouts. Dividends still count as income.
 
-Nothing is logged by itself. In Investments, Month close suggests a dividend or option premium that came in at least two of the last three months, and I confirm each one.
+Nothing is logged by itself.
 
 ### Spending Type
 
@@ -315,7 +315,8 @@ The browser calculates no figures itself: a new one belongs in `server/src/pages
 ## Snapshotting Monthly Wealth
 
 Updating is mine to do in the Month close tab. Before closing a month, the tab also
-refuses while this month's balances aren't entered, and reminds me of what usually comes. Money without a record is
+refuses while this month's balances aren't entered, and reminds me of a missing paycheck, or a card or bank with
+nothing yet, if there was something in each of the last three months. Money without a record is
 only shown, as "Not explained". The API checks none of this. If I ask you to do it, make sure bank and loan
 balances are current, then `POST /api/snapshots` with the month.
 

@@ -78,7 +78,6 @@ class FakeServer {
   close: Close = {
     paycheck: { rows: [], net: 0, last_month: null, last: [], pay_day: null },
     cards: [],
-    suggested: [],
     trades: [],
     banks: [bank()],
     cash_bank: null,

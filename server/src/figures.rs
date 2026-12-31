@@ -348,48 +348,6 @@ pub fn add_bridges<'a>(bridges: impl Iterator<Item = &'a Vec<BridgeRow>>) -> Vec
     sum
 }
 
-fn plain(name: &str) -> String {
-    name.trim().to_lowercase()
-}
-
-/// What makes an item the same one every month.
-pub fn regular_key(item: &Item) -> String {
-    match &item.trade {
-        Some(t) => format!("{}|{}|{}", t.kind, t.ticker, t.currency),
-        None => format!(
-            "{}|{}|{}",
-            item.row.r#type,
-            plain(&item.row.description),
-            item.row.currency
-        ),
-    }
-}
-
-/// The newest of each item that came in at least two of the three months before.
-pub fn regular_items<'a>(items: impl Iterator<Item = &'a Item>, month: &str) -> Vec<&'a Item> {
-    let months = months_before(month, 3);
-    let mut found: Vec<(String, HashSet<&str>, &Item)> = Vec::new();
-    for item in items.filter(|i| months.iter().any(|m| m == i.month())) {
-        let key = regular_key(item);
-        match found.iter_mut().find(|(k, ..)| *k == key) {
-            Some((_, seen, newest)) => {
-                seen.insert(item.month());
-                if item.row.date > newest.row.date {
-                    *newest = item;
-                }
-            }
-            None => found.push((key, HashSet::from([item.month()]), item)),
-        }
-    }
-    let mut regular: Vec<&Item> = found
-        .into_iter()
-        .filter(|(_, seen, _)| seen.len() >= 2)
-        .map(|(.., newest)| newest)
-        .collect();
-    regular.sort_by(|a, b| a.row.date.get(8..).cmp(&b.row.date.get(8..)));
-    regular
-}
-
 /// Whether something came in each of the three months before, but not in `month`.
 pub fn stopped<'a>(dates: impl Iterator<Item = &'a str>, month: &str) -> bool {
     let came: HashSet<&str> = dates.map(month_of).collect();
@@ -610,26 +568,6 @@ pub mod tests {
         assert_eq!((plain.invested, plain.unexplained), (600.0, 0.0));
         assert_eq!((with.invested, with.unexplained), (600.0, 0.0));
         assert_eq!((imported.invested, imported.unexplained), (600.0, 0.0));
-    }
-
-    #[test]
-    fn regular_items_came_in_two_of_the_last_three_months() {
-        let rows = [
-            json!({"date": "2026-10-31", "description": "Rent", "amount": 90.0}),
-            json!({"date": "2026-11-30", "description": "rent ", "amount": 95.0}),
-            json!({"date": "2026-11-02", "description": "Once"}),
-            json!({"date": "2026-08-05", "description": "Gym"}),
-            json!({"date": "2026-11-05", "description": "Gym"}),
-        ];
-        let mut items: Vec<Item> = rows.map(|r| row(r).into()).into();
-        items.push(paid(json!({"date": "2026-09-15"})).into());
-        items.push(paid(json!({"date": "2026-11-16", "note": "Renamed", "amount": 11.0})).into());
-        let found = regular_items(items.iter(), "2026-12");
-        let found: Vec<_> = found
-            .iter()
-            .map(|x| (x.row.description.as_str(), x.row.amount))
-            .collect();
-        assert_eq!(found, [("Renamed", 11.0), ("rent ", 95.0)]);
     }
 
     #[test]

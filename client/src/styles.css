@@ -1082,17 +1082,6 @@ input[type='number']::-webkit-outer-spin-button {
   font-weight: 600;
 }
 
-/* A usual item: its amount, then whether to add it */
-.ask .amount {
-  width: 130px;
-  text-align: right;
-}
-.ask.entry {
-  padding: 6px 0;
-}
-.ask.entry > .grow {
-  flex-basis: 110px;
-}
 a.chip {
   display: inline-flex;
   align-items: center;

@@ -213,7 +213,6 @@ export interface Close {
     pay_day: string | null;
   };
   cards: Card[];
-  suggested: Item[];
   trades: Item[];
   banks: Bank[];
   cash_bank: string | null; // where cash was last withdrawn

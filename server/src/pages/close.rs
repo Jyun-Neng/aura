@@ -1,7 +1,7 @@
 use super::history::by_bill;
 use super::summary::Summary;
 use super::{Book, Page, at};
-use crate::db::{BankAccount, CashFlow, Db, Investment, Loan, Trade, Trip};
+use crate::db::{BankAccount, CashFlow, Db, Investment, Loan, Trip};
 use crate::error::Problem;
 use crate::figures::*;
 use axum::{Json, extract::State};
@@ -12,9 +12,6 @@ use std::collections::HashSet;
 pub struct Close {
     paycheck: Paycheck,
     cards: Vec<Card>,
-    /// Regular items from investments that didn't come yet, dated in this
-    /// month. Saved only when confirmed.
-    suggested: Vec<Item>,
     trades: Vec<Item>,
     banks: Vec<Bank>,
     /// The one cash was last withdrawn from.
@@ -66,7 +63,8 @@ struct Review {
     net: f64, // a holding without a price counts at cost
     summary: Option<Summary>,
     items: Vec<Item>, // newest first
-    /// What usually comes, but didn't yet. Only a reminder.
+    /// Steps that had something in each of the last three months, but not yet
+    /// in this one. Only a reminder.
     forgotten: Vec<Forgotten>,
     unpriced: Vec<Security>,
     next_month: String,
@@ -139,7 +137,6 @@ impl Book {
         let items = self.closing_items();
         let mut newest: Vec<&Item> = items.clone();
         newest.sort_by(|a, b| b.row.date.cmp(&a.row.date));
-        let suggested = self.suggested(&items);
 
         let known = |x: &Item| {
             let account = x.row.account_id.as_ref();
@@ -172,9 +169,8 @@ impl Book {
             banks: banks.collect(),
             cash_bank: self.cash_bank(),
             no_bank: cloned(no_bank.filter(|x| x.is_step("banks") && !known(x))),
-            review: self.review(&month, &newest, &suggested),
+            review: self.review(&month, &newest),
             forms: self.for_forms(),
-            suggested,
         }
     }
 
@@ -236,27 +232,7 @@ impl Book {
         }
     }
 
-    fn suggested(&self, items: &[&Item]) -> Vec<Item> {
-        let month = self.closing();
-        let is_held = |t: &Trade| {
-            let mut held = self.next.iter().filter(|h| h.shares > 0.0);
-            held.any(|h| h.ticker == t.ticker)
-        };
-        let usual = |x: &&Item| {
-            x.trade
-                .as_ref()
-                .is_some_and(|t| t.kind == "option_premium" || (t.kind == "dividend" && is_held(t)))
-        };
-        let here: HashSet<String> = items.iter().map(|x| regular_key(x)).collect();
-        let mut suggested = cloned(regular_items(self.all.iter().filter(usual), &month));
-        suggested.retain(|x| !here.contains(&regular_key(x)));
-        for x in &mut suggested {
-            x.row.date = same_day(&x.row.date, &month);
-        }
-        suggested
-    }
-
-    fn review(&self, month: &str, newest: &[&Item], suggested: &[Item]) -> Review {
+    fn review(&self, month: &str, newest: &[&Item]) -> Review {
         let last = self.months.iter().rev().find(|m| m.month.as_str() < month);
         let last_balances_on = last.map(|m| match &m.updated_at {
             Some(at) => at[..10].to_string(),
@@ -302,7 +278,7 @@ impl Book {
             net: cash + securities - loan,
             summary: self.summary(month, true),
             items: cloned(newest.iter().copied()),
-            forgotten: self.forgotten(month, suggested),
+            forgotten: self.forgotten(month),
             unpriced: unpriced.iter().map(|h| Security::of(h)).collect(),
             next_month: next_month(month),
         }
@@ -310,7 +286,7 @@ impl Book {
 
     /// What came in each of the last three months, but not yet in this one.
     /// It may really not have come.
-    fn forgotten(&self, month: &str, suggested: &[Item]) -> Vec<Forgotten> {
+    fn forgotten(&self, month: &str) -> Vec<Forgotten> {
         let missed = |is_one: &dyn Fn(&CashFlow) -> bool| {
             let rows = self.all.iter().filter(|x| x.trade.is_none());
             let rows = rows.map(|x| &x.row).filter(|row| is_one(row));
@@ -333,10 +309,6 @@ impl Book {
                 });
             }
         }
-        list.extend(suggested.iter().map(|x| Forgotten {
-            text: format!("{} isn't added. It usually comes.", x.row.description),
-            step: 3,
-        }));
         for a in &self.accounts {
             if missed(&|row| row.account_id.as_ref() == Some(&a.id)) {
                 let bank = format!("{} {}", a.name, a.currency);
