@@ -35,6 +35,8 @@ export interface FormDialog {
   keep?: string[];
   /** What the button says, when it isn't "Save". */
   action?: string;
+  /** A figure worked out from the fields, shown below them. */
+  result?: (value: Record<string, any>) => string | null;
   /** What to say before it is saved. It can still be saved. */
   warn?: (value: Record<string, any>) => string | null;
   remove?: { label: string; confirm: string; run: () => Observable<unknown> };
@@ -332,6 +334,13 @@ export class Forms {
   editTrade(trade?: Trade, currency: Currency = 'USD', date = this.store.now().closing_day): void {
     const dividend = (v: Record<string, any>) => v['kind'] === 'dividend';
     const units = (v: Record<string, any>) => v['kind'] !== 'option_premium' && !dividend(v);
+    const vest = (v: Record<string, any>) => v['kind'] === 'vest';
+    // A vest is entered by its price per share, but stored with its total.
+    const price = trade?.shares ? model.pricePerShare(trade.amount, trade.shares) : null;
+    const total = (v: Record<string, any>): number =>
+      trade && v['price'] === price && v['shares'] === trade.shares
+        ? trade.amount
+        : model.cents(v['price'] * v['shares']);
     // The first trade of a ticker also creates its holding.
     const isNew = (v: Record<string, any>) => {
       const ticker = String(v['ticker'] ?? '')
@@ -352,7 +361,7 @@ export class Forms {
       ticker: value['ticker'].trim().toUpperCase(),
       currency: value['currency'],
       shares: units(value) ? value['shares'] : 0,
-      amount: value['amount'],
+      amount: vest(value) ? total(value) : value['amount'],
       note: value['note'],
       ...(isNew(value) ? { name: value['name'], holding_type: value['holding_type'] } : {}),
     });
@@ -392,21 +401,21 @@ export class Forms {
         },
         {
           key: 'shares',
-          label: 'Units',
+          label: (v) => (vest(v) ? 'Units you kept' : 'Units'),
           type: 'number',
           when: units,
         },
+        { key: 'price', label: 'Vest price per share', type: 'number', when: vest },
         {
           key: 'amount',
           label: (v) =>
-            v['kind'] === 'vest'
-              ? 'What the units you kept were worth'
-              : v['kind'] === 'buy'
-                ? 'Total paid'
-                : dividend(v)
-                  ? 'Amount received, after tax and fees'
-                  : 'Total received',
+            v['kind'] === 'buy'
+              ? 'Total paid'
+              : dividend(v)
+                ? 'Amount received, after tax and fees'
+                : 'Total received',
           type: 'number',
+          when: (v) => !vest(v),
         },
         {
           key: 'note',
@@ -420,6 +429,7 @@ export class Forms {
         date,
         ticker: '',
         shares: null,
+        price,
         amount: null,
         currency,
         name: '',
@@ -427,6 +437,10 @@ export class Forms {
         ...trade,
         note: trade?.note ?? '',
       },
+      result: (v) =>
+        vest(v) && v['shares'] > 0 && v['price'] > 0
+          ? `Total of the vest: ${this.store.exact(total(v), v['currency'])}`
+          : null,
       follow: (key, v) => {
         if (trade || !['kind', 'ticker'].includes(key)) return {};
         if (dividend(v)) return { note: '', ...this.dividendOf(String(v['ticker'])) };

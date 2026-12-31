@@ -152,7 +152,8 @@ class FakeServer {
   saveTrip = (trip: Trip) => this.write(`trip ${trip.tag}`);
   deleteTrip = (tag: string) => this.write(`project ${tag}`);
   createTrade = (trade: Trade) => this.write('trade', () => this.added.push(trade));
-  updateTrade = (id: string) => this.write(`change ${id}`);
+  updateTrade = (id: string, trade: Trade) =>
+    this.write(`change ${id}`, () => this.added.push(trade));
   deleteTrade = (id: string) => this.write(`delete ${id}`);
   createSnapshot = (request: SnapshotRequest) =>
     defer(() => {
@@ -474,6 +475,37 @@ describe('Month close', () => {
     expect(server.added[0]).not.toHaveProperty('cost_basis');
     forms.editTrade({ ...(server.added[0] as Trade), id: 's', cost_basis: 30 });
     expect(forms.dialog()!.hint).toContain('had cost US$30.00');
+  });
+
+  it('enters a vest by its price per share, and stores the total', async () => {
+    const { forms } = await open('3');
+    forms.editTrade(undefined, 'USD', '2026-12-05');
+    const { fields, value, save, result } = forms.dialog()!;
+    const shown = (kind: string) =>
+      fields.filter((f) => f.when?.({ ...value, kind }) ?? true).map((f) => f.key);
+    expect(shown('vest')).toContain('price');
+    expect(shown('vest')).not.toContain('amount');
+    expect(shown('buy')).toContain('amount');
+    expect(shown('buy')).not.toContain('price');
+    const vest = { ...value, kind: 'vest', ticker: 'aaa', shares: 2.5, price: 10.25 };
+    expect(result!(vest)).toBe('Total of the vest: US$25.63');
+    expect(result!({ ...vest, price: null })).toBeNull();
+    expect(result!({ ...vest, kind: 'buy' })).toBeNull();
+    save(vest).subscribe();
+    expect(server.added[0]).toMatchObject({ kind: 'vest', shares: 2.5, amount: 25.63 });
+    expect(server.added[0]).not.toHaveProperty('price');
+  });
+
+  it('shows the price of a stored vest, and keeps its total unless it changes', async () => {
+    const { forms } = await open('3');
+    const vest = { id: 'v', date: '2026-12-05', kind: 'vest', ticker: 'AAA', currency: 'USD' };
+    forms.editTrade({ ...vest, shares: 3, amount: 100.0004 } as Trade);
+    const { value, save } = forms.dialog()!;
+    expect(value['price']).toBe(33.333);
+    save(value).subscribe();
+    save({ ...value, price: 40 }).subscribe();
+    save({ ...value, shares: 6 }).subscribe();
+    expect(server.added.map((t) => t.amount)).toEqual([100.0004, 120, 200]);
   });
 
   it('loads prices again when a trade can bring back a holding', async () => {

@@ -31,6 +31,8 @@ The steps can be done in any order, and on several days.
 
 - **Card purchases count in the month the bill is paid**, not the month of the purchase.
 - **Dividends** are entered as received, after tax and fees.
+- **Vested stock** is entered as the units you kept and the vest price per share. The form
+  shows the total.
 - **Transfers between your own accounts** aren't entered.
 - **Cash** counts as spending when it is withdrawn, so don't enter what it was spent on.
 

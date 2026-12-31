@@ -82,6 +82,7 @@ export class FormDialogComponent {
     this.run(form.save(value), form.keep && (() => this.another(form, value, saved)));
   }
 
+  readonly result = computed(() => this.forms.dialog()?.result?.(this.value()) ?? null);
   readonly warning = computed(() => this.forms.dialog()?.warn?.(this.value()) ?? null);
 
   remove(): void {

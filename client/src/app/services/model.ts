@@ -45,6 +45,17 @@ export const SPENDING_TYPES: { value: SpendingType; label: string; color: string
 /** What a payslip holds. */
 export const PAYCHECK_CATEGORIES = ['Salary', 'Bonus', 'Other Income', 'Fixed Deductions'];
 
+export const cents = (amount: number): number => Math.round(amount * 100) / 100;
+
+/** The shortest price per share that gives this total, to the cent. */
+export function pricePerShare(total: number, shares: number): number {
+  for (let digits = 2; digits < 8; digits++) {
+    const price = Number((total / shares).toFixed(digits));
+    if (cents(price * shares) === cents(total)) return price;
+  }
+  return total / shares;
+}
+
 export function monthName(month: string, style: 'short' | 'long' = 'long', year = false): string {
   const [y, m] = month.split('-').map(Number);
   return new Date(y, m - 1).toLocaleDateString('en-US', {

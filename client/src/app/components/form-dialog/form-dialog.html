@@ -64,6 +64,9 @@
           }
         }
       </div>
+      @if (result(); as text) {
+        <p role="status">{{ text }}</p>
+      }
       @if (error()) {
         <p class="error" role="alert">× {{ error() }}</p>
       }
