@@ -318,10 +318,10 @@ pub fn bridge(
     [
         ("Income minus spending", left, "part"),
         ("Loan repaid", from.loan - to.loan, "part"),
-        // A corrected cost is no gain or loss of this month.
-        ("Unrealized gains", gain + unpaid.corrected, "part"),
         ("Stock vested", vested, "part"),
         ("Sales and premiums", trades, "part"),
+        // A corrected cost is no gain or loss of this month.
+        ("Unrealized gains", gain + unpaid.corrected, "part"),
         ("US dollar", dollar, "part"),
         ("Unexplained", gap.unexplained, "unexplained"),
         ("Total change", to.change(from), "total"),
@@ -512,6 +512,11 @@ pub mod tests {
         let sum: f64 = parts.iter().map(|r| r.value).sum();
         assert!((sum - total.value).abs() < 1e-6);
         assert_eq!((parts[1].label, parts[1].value), ("Loan repaid", 10.0));
+        let labels: Vec<_> = parts[2..5].iter().map(|r| r.label).collect();
+        assert_eq!(
+            labels,
+            ["Stock vested", "Sales and premiums", "Unrealized gains"]
+        );
         // Two months together, without the rows where nothing happened.
         let quiet = bridge((&a, &from), (&b, &to), 250.0, 0.0, 0.0);
         let both = add_bridges([&quiet, &quiet].into_iter());
